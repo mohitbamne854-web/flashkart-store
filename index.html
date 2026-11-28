@@ -97,20 +97,16 @@
         <button type="button" onclick="closeCartModal()" class="w-8 h-8 rounded-full bg-emerald-950 text-emerald-300 font-bold">✕</button>
       </div>
 
-      <!-- Out of Range Warning inside Cart -->
       <div id="cart-range-warning" class="hidden bg-red-950/90 border border-red-500/60 rounded-xl p-3 text-xs text-red-200 leading-relaxed"></div>
 
-      <!-- Cart Items -->
       <div id="cart-items-list" class="space-y-2.5"></div>
 
-      <!-- Bill Details -->
       <div class="card-bg rounded-2xl p-3.5 space-y-1.5 text-sm">
         <div class="flex justify-between text-emerald-200"><span>सामान का कुल मूल्य (पास वाले स्टोर):</span><span id="bill-subtotal" class="font-bold">₹0</span></div>
         <div class="flex justify-between text-emerald-200"><span>डिलीवरी चार्ज:</span><span id="bill-delivery" class="font-bold">₹0</span></div>
         <div class="flex justify-between text-base font-extrabold text-amber-400 border-t border-[#154233] pt-2"><span>कुल देय राशि:</span><span id="bill-grand-total">₹0</span></div>
       </div>
 
-      <!-- Customer Details Form -->
       <div class="space-y-2.5">
         <h4 class="text-xs font-bold text-amber-300 uppercase">📍 डिलीवरी पता और संपर्क</h4>
         <input id="cust-name" type="text" placeholder="आपका पूरा नाम *" class="w-full bg-[#0b261d] border border-[#1a523f] rounded-xl px-3.5 py-2.5 text-sm text-white">
@@ -118,7 +114,6 @@
         <textarea id="cust-address" rows="2" placeholder="फ्लैट नं, सोसाइटी / गली, लैंडमार्क (जैसे Regency Anantam) *" class="w-full bg-[#0b261d] border border-[#1a523f] rounded-xl px-3.5 py-2.5 text-sm text-white"></textarea>
       </div>
 
-      <!-- Payment Mode -->
       <div class="space-y-2">
         <h4 class="text-xs font-bold text-amber-300 uppercase">💳 पेमेंट का तरीका चुनें</h4>
         <div class="grid grid-cols-2 gap-2">
@@ -143,7 +138,7 @@
     </div>
   </div>
 
-  <!-- Order Success & Receipt Modal -->
+  <!-- Order Success Modal -->
   <div id="success-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-[#081f17] border border-emerald-500/50 w-full max-w-md rounded-3xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="text-center space-y-1">
@@ -152,10 +147,7 @@
         <p id="success-order-id" class="text-xs text-emerald-300 font-bold">ऑर्डर ID: #FK1001</p>
       </div>
 
-      <!-- Skipped Out-of-Range Items Notice -->
       <div id="success-skipped-box" class="hidden bg-red-950/90 border border-red-500/60 rounded-xl p-3 text-xs text-red-200 leading-relaxed"></div>
-
-      <!-- Store Call Buttons & Breakdown -->
       <div id="success-stores-list" class="space-y-2.5"></div>
 
       <div class="card-bg rounded-xl p-3 text-xs space-y-1">
@@ -480,21 +472,33 @@
       const byStore = {};
       info.deliverableItems.forEach((x) => {
         if (!byStore[x.store.id]) byStore[x.store.id] = { store: x.store, items: [], storeTotal: 0 };
-        byStore[x.store.id].items.push({ name: x.prod.name, weight: x.prod.weight || "", price: Number(x.prod.price), qty: x.qty });
-        byStore[x.store.id].storeTotal += Number(x.prod.price) * x.qty;
+        const itemPrice = Number(x.prod.price);
+        const lineTotal = itemPrice * x.qty;
+        byStore[x.store.id].items.push({
+          name: x.prod.name,
+          weight: x.prod.weight || "",
+          price: itemPrice,
+          qty: x.qty,
+          subtotal: lineTotal,
+          total: lineTotal
+        });
+        byStore[x.store.id].storeTotal += lineTotal;
       });
 
       const storeIds = Object.keys(byStore);
       const perStoreDelivery = storeIds.length > 0 ? Math.round(info.delivery / storeIds.length) : 0;
 
+      // Save Master Order with all compatible field names
       await window.FlashKartDB.set(`orders/${orderId}`, {
         id: orderId,
         customerName: name,
         customerPhone: phone,
-        address,
+        address: address,
+        customerAddress: address,
         subtotal: info.subtotal,
         deliveryCharge: info.delivery,
         total: info.grandTotal,
+        grandTotal: info.grandTotal,
         paymentMode: payMode,
         status: "Placed",
         createdAt: now
@@ -508,10 +512,13 @@
         const subId = `${orderId}_${sId}`;
         const commPct = Number(group.store.commission || 12);
         const selfCommPct = Number(group.store.selfCommission || 6);
+        const commAmt = Math.round((group.storeTotal * commPct) / 100);
+        const payoutAmt = group.storeTotal - commAmt;
 
+        // Save Sub-Order with both old & new property names so store.html, rider.html & admin.html never show undefined
         await window.FlashKartDB.set(`subOrders/${subId}`, {
           id: subId,
-          orderId,
+          orderId: orderId,
           storeId: sId,
           storeName: group.store.name,
           storeAddress: group.store.address || "",
@@ -519,12 +526,17 @@
           riderCode: group.store.riderCode || "",
           customerName: name,
           customerPhone: phone,
-          address,
+          address: address,
+          customerAddress: address,
           items: group.items,
           storeTotal: group.storeTotal,
+          subtotal: group.storeTotal,
+          total: group.storeTotal,
           deliveryCharge: perStoreDelivery,
           commissionPct: commPct,
           selfCommissionPct: selfCommPct,
+          commissionAmount: commAmt,
+          storePayout: payoutAmt,
           deliveryType: "PENDING",
           status: "New",
           paymentMode: payMode,
@@ -546,10 +558,13 @@
         `);
       }
 
+      const prevCust = (dbData.customers && dbData.customers[phone]) || {};
       await window.FlashKartDB.set(`customers/${phone}`, {
-        phone,
-        name,
-        address,
+        phone: phone,
+        name: name,
+        address: address,
+        totalOrders: Number(prevCust.totalOrders || 0) + 1,
+        totalSpent: Number(prevCust.totalSpent || 0) + info.grandTotal,
         lastOrder: now
       });
 
@@ -617,7 +632,7 @@ ${storeBreakdownText}--------------------------
               <span class="text-[10px] font-bold px-2 py-1 rounded-lg bg-emerald-900 text-emerald-200">${o.status}</span>
             </div>
             <div class="flex items-center justify-between pt-1 border-t border-[#154233]">
-              <span class="text-xs font-bold text-white">₹${o.storeTotal} (${o.deliveryType === 'SELF' ? '🛵 दुकान खुद भेज रही है' : '⚡ FlashKart राइडर'})</span>
+              <span class="text-xs font-bold text-white">₹${o.storeTotal || o.total || 0} (${o.deliveryType === 'SELF' ? '🛵 दुकान खुद भेज रही है' : '⚡ FlashKart राइडर'})</span>
               ${o.storePhone ? `<a href="tel:${o.storePhone}" class="bg-emerald-600 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg">📞 दुकान पर कॉल करें</a>` : ''}
             </div>
           </div>
