@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FlashKart Master Admin HQ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script src="firebase-config.js"></script>
+  <style>
+    body { background-color: #071912; color: #f8fafc; font-family: 'Segoe UI', system-ui, sans-serif; }
+    .gold-gradient { background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 50%, #d97706 100%); }
+    .dark-card { background: #0d281e; border: 1px solid #164232; }
+  </style>
+</head>
+<body class="min-h-screen pb-20">
+
+  <!-- Admin Password Gate -->
+  <div id="adminLockScreen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="max-w-md w-full dark-card rounded-2xl p-6 shadow-2xl border-2 border-amber-400/40 text-center">
+      <div class="text-5xl mb-2">👑</div>
+      <h1 class="text-2xl font-extrabold text-amber-400">FlashKart Master Admin HQ</h1>
+      <p class="text-xs text-emerald-300 mt-1 mb-6">मास्टर कंट्रोल पैनल खोलने के लिए पासवर्ड दर्ज करें</p>
+
+      <input type="password" id="adminPassInput" placeholder="पासवर्ड डालें (Default: MOHIT@001)" class="w-full text-center bg-[#071912] border border-emerald-700 focus:border-amber-400 rounded-xl px-4 py-3.5 text-sm text-white outline-none mb-4" />
+
+      <button onclick="unlockAdmin()" class="w-full gold-gradient text-emerald-950 font-extrabold py-3.5 rounded-xl shadow-lg">
+        🔓 Master HQ अनलॉक करें
+      </button>
+    </div>
+  </div>
+
+  <!-- Master Admin Dashboard -->
+  <div id="adminDashboard" class="hidden">
+    <header class="sticky top-0 z-30 bg-[#05140e]/95 backdrop-blur border-b border-emerald-900 px-4 py-3">
+      <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl">👑</span>
+          <div>
+            <h1 class="text-lg font-extrabold text-amber-400">FlashKart Master Admin HQ</h1>
+            <p class="text-[11px] text-emerald-300">100% सिस्टम कंट्रोल • मल्टी-वेंडर लेजर • लाइव ब्रांडिंग</p>
+          </div>
+        </div>
+        <button onclick="lockAdmin()" class="bg-red-950 text-red-300 border border-red-800 px-3 py-1.5 rounded-xl text-xs font-bold">लॉक करें</button>
+      </div>
+
+      <!-- Admin Navigation -->
+      <div class="max-w-6xl mx-auto grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3">
+        <button onclick="switchAdminTab('ledger')" id="navLedger" class="py-2 rounded-xl text-xs font-extrabold gold-gradient text-emerald-950">💰 हिसाब-किताब (Ledger)</button>
+        <button onclick="switchAdminTab('stores')" id="navStores" class="py-2 rounded-xl text-xs font-extrabold dark-card text-emerald-200">🏪 दुकानें (Stores)</button>
+        <button onclick="switchAdminTab('crm')" id="navCrm" class="py-2 rounded-xl text-xs font-extrabold dark-card text-emerald-200">👥 कस्टमर CRM</button>
+        <button onclick="switchAdminTab('branding')" id="navBranding" class="py-2 rounded-xl text-xs font-extrabold dark-card text-emerald-200">⚙️ ऐप सेटिंग्स / लोगो</button>
+      </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 mt-5">
+
+      <!-- TAB 1: STORE-WISE LEDGER & COMMISSION -->
+      <section id="tabLedger" class="space-y-4">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="dark-card rounded-2xl p-4">
+            <div class="text-xs text-emerald-300">कुल प्लेटफ़ॉर्म बिक्री</div>
+            <div id="kpiTotalSales" class="text-xl font-extrabold text-white mt-1">₹0</div>
+          </div>
+          <div class="dark-card rounded-2xl p-4 border-amber-500/40">
+            <div class="text-xs text-amber-300">मेरी कुल कमीशन कमाई</div>
+            <div id="kpiTotalComm" class="text-xl font-extrabold text-amber-400 mt-1">₹0</div>
+          </div>
+          <div class="dark-card rounded-2xl p-4">
+            <div class="text-xs text-emerald-300">दुकानदारों को देना बाकी</div>
+            <div id="kpiNetPayable" class="text-xl font-extrabold text-red-400 mt-1">₹0</div>
+          </div>
+          <div class="dark-card rounded-2xl p-4">
+            <div class="text-xs text-emerald-300">कुल सब-ऑर्डर</div>
+            <div id="kpiOrderCount" class="text-xl font-extrabold text-emerald-400 mt-1">0</div>
+          </div>
+        </div>
+
+        <h2 class="text-base font-extrabold text-amber-400 pt-2">📊 दुकान-वार ऑटोमैटिक हिसाब-किताब (Store-Wise Ledger)</h2>
+        <div id="ledgerList" class="space-y-3"></div>
+      </section>
+
+      <!-- TAB 2: STORES MANAGEMENT -->
+      <section id="tabStores" class="hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-extrabold text-amber-400">🏪 रजिस्टर्ड दुकानें (अनलिमिटेड जोड़ें/एडिट करें)</h2>
+          <button onclick="openStoreModal()" class="gold-gradient text-emerald-950 font-extrabold text-xs px-4 py-2.5 rounded-xl shadow">
+            + नई दुकान जोड़ें
+          </button>
+        </div>
+        <div id="adminStoresGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </section>
+
+      <!-- TAB 3: CUSTOMER CRM -->
+      <section id="tabCrm" class="hidden space-y-3">
+        <h2 class="text-base font-extrabold text-amber-400">👥 कस्टमर CRM (नाम, मोबाइल, पता, कुल ऑर्डर और खर्च)</h2>
+        <div class="dark-card rounded-2xl overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-emerald-950 text-amber-400 uppercase">
+              <tr>
+                <th class="p-3">ग्राहक का नाम</th>
+                <th class="p-3">मोबाइल नंबर</th>
+                <th class="p-3">पूरा पता</th>
+                <th class="p-3">कुल ऑर्डर</th>
+                <th class="p-3">कुल खर्च</th>
+              </tr>
+            </thead>
+            <tbody id="crmTableBody" class="divide-y divide-emerald-900"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 4: 100% FULL EDIT APP SETTINGS & BRANDING -->
+      <section id="tabBranding" class="hidden max-w-2xl mx-auto dark-card rounded-2xl p-5 space-y-4">
+        <h2 class="text-base font-extrabold text-amber-400">⚙️ 100% ऐप ब्रांडिंग, पेमेंट और पासवर्ड कंट्रोल</h2>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs text-emerald-300 font-bold block mb-1">ऐप का नाम (App Name)</label>
+            <input type="text" id="setAppName" class="w-full bg-[#071912] border border-emerald-700 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="text-xs text-emerald-300 font-bold block mb-1">टैगलाइन (Tagline)</label>
+            <input type="text" id="setTagline" class="w-full bg-[#071912] border border-emerald-700 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+        </div>
+
+        <div>
+          <label class="text-xs text-emerald-300 font-bold block mb-1">ग्राहक ऐप का लोगो (मोबाइल गैलरी से फोटो चुनें)</label>
+          <div class="flex items-center gap-3">
+            <img id="setLogoPreview" src="" class="w-14 h-14 rounded-xl object-cover border border-amber-400 bg-emerald-950" />
+            <input type="file" accept="image/*" onchange="handleLogoUpload(event)" class="text-xs text-emerald-200 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-amber-400 file:text-emerald-950 file:font-bold" />
+          </div>
+        </div>
+
+        <div>
+          <label class="text-xs text-emerald-300 font-bold block mb-1">होम स्क्रीन बैनर टेक्स्ट</label>
+          <input type="text" id="setBannerText" class="w-full bg-[#071912] border border-emerald-700 rounded-xl px-3 py-2 text-sm text-white" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs text-emerald-300 font-bold block mb-1">फ्री डिलीवरी लिमिट (₹)</label>
+            <input type="number" id="setFreeLimit" class="w-full bg-[#071912] border border-emerald-700 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="text-xs text-emerald-300 font-bold block mb-1">डिलीवरी चार्ज (₹)</label>
+            <input type="number" id="setDelCharge" class="w-full bg-[#071912] border border-emerald-700 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs text-emerald-300 font-bold block mb-1">आपकी UPI ID</label>
+            <input type="text" id="setUpiId" class="w-full bg-[#071912] border border-emerald-700 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="text-xs text-emerald-300 font-bold block mb-1">कस्टम QR कोड फोटो (वैकल्पिक)</label>
+            <input type="file" accept="image/*" onchange="handleQrUpload(event)" class="text-xs text-emerald-200 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:bg-emerald-800 file:text-white" />
+          </div>
+        </div>
+
+        <div>
+          <label class="text-xs text-emerald-300 font-bold block mb-1">कंपनी WhatsApp बिल टेम्पलेट</label>
+          <textarea id="setWhatsappTpl" rows="5" class="w-full bg-[#071912] border border-emerald-700 rounded-xl p-3 text-xs font-mono text-emerald-100"></textarea>
+        </div>
+
+        <div class="border-t border-emerald-800 pt-3">
+          <label class="text-xs text-amber-400 font-bold block mb-1">🔐 मास्टर एडमिन पासवर्ड बदलें</label>
+          <input type="text" id="setAdminPass" class="w-full bg-[#071912] border border-amber-500 rounded-xl px-3 py-2 text-sm font-bold text-amber-300" />
+        </div>
+
+        <button onclick="saveAdminSettings()" class="w-full gold-gradient text-emerald-950 font-extrabold py-3.5 rounded-xl text-sm shadow-xl">
+          💾 सभी मास्टर सेटिंग्स लाइव सेव करें
+        </button>
+      </section>
+    </main>
+  </div>
+
+  <!-- Add / Edit Store Modal -->
+  <div id="storeModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm overflow-y-auto p-4 flex items-center justify-center">
+    <div class="max-w-md w-full dark-card rounded-2xl p-5 shadow-2xl">
+      <div class="flex justify-between items-center border-b border-emerald-800 pb-3 mb-4">
+        <h3 id="storeModalTitle" class="text-base font-extrabold text-amber-400">+ नई दुकान जोड़ें</h3>
+        <button onclick="closeStoreModal()" class="text-emerald-300 text-xl font-bold">✕</button>
+      </div>
+
+      <input type="hidden" id="editStoreId" />
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="text-emerald-300 font-bold block mb-1">दुकान का नाम *</label>
+          <input type="text" id="stName" placeholder="उदा. वर्मा डेयरी एंड स्वीट्स" class="w-full bg-[#071912] border border-emerald-700 rounded-xl px-3 py-2.5 text-sm text-white" />
+        </div>
+        <div>
+          <label class="text-emerald-300 font-bold block mb-1">दुकान का पूरा पता *</label>
+          <input type="text" id="stAddress" placeholder="बाज़ार रोड, कल्याण" class="w-full bg-[#071912] border border-emerald-700 rounded-xl px-3 py-2.5 text-sm text-white" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-emerald-300 font-bold block mb-1">दुकानदार मोबाइल (Login ID) *</label>
+            <input type="tel" id="stPhone" placeholder="9876543210" class="w-full bg-[#071912] border border-emerald-700 rounded-xl px-3 py-2.5 text-sm text-white" />
+          </div>
+          <div>
+            <label class="text-emerald-300 font-bold block mb-1">दुकानदार पासवर्ड *</label>
+            <input type="text" id="stPass" placeholder="1234" class="w-full bg-[#071912] border border-emerald-700 rounded-xl px-3 py-2.5 text-sm text-white" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-amber-300 font-bold block mb-1">आपका कमीशन % (10-15%)</label>
+            <input type="number" id="stComm" value="12" class="w-full bg-[#071912] border border-amber-500 rounded-xl px-3 py-2.5 text-sm text-white" />
+          </div>
+          <div>
+            <label class="text-amber-300 font-bold block mb-1">डिलीवरी बॉय कोड (Rider Code) *</label>
+            <input type="text" id="stRiderCode" placeholder="RIDER105" class="w-full bg-[#071912] border border-amber-500 rounded-xl px-3 py-2.5 text-sm font-mono uppercase text-amber-400" />
+          </div>
+        </div>
+
+        <button onclick="saveStore()" class="w-full gold-gradient text-emerald-950 font-extrabold py-3 rounded-xl text-sm mt-2">
+          ✅ दुकान सेव करें
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let dbState = { settings: {}, stores: {}, subOrders: {}, customers: {} };
+    let isUnlocked = sessionStorage.getItem("FLASHKART_ADMIN_UNLOCKED") === "true";
+    let uploadedLogoBase64 = "";
+    let uploadedQrBase64 = "";
+
+    window.addEventListener("DOMContentLoaded", () => {
+      FlashKartDB.subscribe("/", (data) => {
+        if (!data) return;
+        dbState = data;
+        if (isUnlocked) {
+          renderAdminAll();
+        }
+      });
+    });
+
+    function unlockAdmin() {
+      const entered = document.getElementById("adminPassInput").value.trim();
+      const actual = (dbState.settings && dbState.settings.adminPassword) || "MOHIT@001";
+      if (entered === actual) {
+        isUnlocked = true;
+        sessionStorage.setItem("FLASHKART_ADMIN_UNLOCKED", "true");
+        renderAdminAll();
+      } else {
+        alert("गलत मास्टर पासवर्ड!");
+      }
+    }
+
+    function lockAdmin() {
+      isUnlocked = false;
+      sessionStorage.removeItem("FLASHKART_ADMIN_UNLOCKED");
+      document.getElementById("adminDashboard").classList.add("hidden");
+      document.getElementById("adminLockScreen").classList.remove("hidden");
+    }
+
+    function switchAdminTab(tab) {
+      const map = { ledger: "tabLedger", stores: "tabStores", crm: "tabCrm", branding: "tabBranding" };
+      const nav = { ledger: "navLedger", stores: "navStores", crm: "navCrm", branding: "navBranding" };
+      Object.keys(map).forEach(k => {
+        document.getElementById(map[k]).classList.toggle("hidden", k !== tab);
+        document.getElementById(nav[k]).className = k === tab
+          ? "py-2 rounded-xl text-xs font-extrabold gold-gradient text-emerald-950"
+          : "py-2 rounded-xl text-xs font-extrabold dark-card text-emerald-200";
+      });
+    }
+
+    function renderAdminAll() {
+      document.getElementById("adminLockScreen").classList.add("hidden");
+      document.getElementById("adminDashboard").classList.remove("hidden");
+      renderLedger();
+      renderStoresList();
+      renderCrm();
+      populateSettingsForm();
+    }
+
+    function renderLedger() {
+      const stores = Object.values(dbState.stores || {});
+      const subOrders = Object.values(dbState.subOrders || {});
+
+      let grandSales = 0;
+      let grandComm = 0;
+      let grandPendingPayable = 0;
+
+      const ledgerHtml = stores.map(st => {
+        const stOrders = subOrders.filter(o => o.storeId === st.id);
+        const totalSales = stOrders.reduce((sum, o) => sum + Number(o.storeAmount || 0), 0);
+        const totalComm = stOrders.reduce((sum, o) => sum + Number(o.adminCommission || 0), 0);
+        const totalEarned = stOrders.reduce((sum, o) => sum + Number(o.storePayable || 0), 0);
+        const settled = Number(st.settledAmount || 0);
+        const pendingPayable = Math.max(0, totalEarned - settled);
+
+        grandSales += totalSales;
+        grandComm += totalComm;
+        grandPendingPayable += pendingPayable;
+
+        return `
+          <div class="dark-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <div class="flex items-center gap-2">
+                <h3 class="text-sm font-extrabold text-white">${st.name}</h3>
+                <span class="text-[10px] bg-amber-400/20 text-amber-300 px-2 py-0.5 rounded font-bold">कमीशन: ${st.commission}%</span>
+              </div>
+              <p class="text-xs text-emerald-300 mt-0.5">कुल ऑर्डर: ${stOrders.length} | Rider Code: <span class="font-mono text-amber-400">${st.riderCode}</span></p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-4 text-xs">
+              <div>
+                <span class="text-emerald-400 block">कुल बिक्री</span>
+                <span class="text-sm font-extrabold text-white">₹${totalSales}</span>
+              </div>
+              <div>
+                <span class="text-amber-300 block">मेरा कमीशन</span>
+                <span class="text-sm font-extrabold text-amber-400">₹${totalComm}</span>
+              </div>
+              <div>
+                <span class="text-red-300 block">दुकान को देना बाकी</span>
+                <span class="text-sm font-extrabold text-red-400">₹${pendingPayable}</span>
+              </div>
+              <button onclick="settleStoreBalance('${st.id}', ${totalEarned})" ${pendingPayable === 0 ? 'disabled' : ''} class="px-3.5 py-2 rounded-xl font-extrabold ${pendingPayable > 0 ? 'gold-gradient text-emerald-950 shadow' : 'bg-emerald-950 text-emerald-600 cursor-not-allowed'}">
+                ${pendingPayable > 0 ? '💸 Settle / Paid' : '✅ Settled'}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("kpiTotalSales").textContent = `₹${grandSales}`;
+      document.getElementById("kpiTotalComm").textContent = `₹${grandComm}`;
+      document.getElementById("kpiNetPayable").textContent = `₹${grandPendingPayable}`;
+      document.getElementById("kpiOrderCount").textContent = subOrders.length;
+      document.getElementById("ledgerList").innerHTML = ledgerHtml || `<p class="text-xs text-emerald-400">कोई डेटा नहीं।</p>`;
+    }
+
+    async function settleStoreBalance(storeId, fullEarnedAmount) {
+      if (confirm("क्या आपने इस दुकानदार को बकाया राशि का भुगतान कर दिया है? हिसाब 'Paid' मार्क हो जाएगा।")) {
+        await FlashKartDB.update(`stores/${storeId}`, { settledAmount: fullEarnedAmount });
+      }
+    }
+
+    function renderStoresList() {
+      const grid = document.getElementById("adminStoresGrid");
+      const stores = Object.values(dbState.stores || {});
+      grid.innerHTML = stores.map(st => `
+        <div class="dark-card rounded-2xl p-4 space-y-2.5">
+          <div class="flex justify-between items-start">
+            <div>
+              <h3 class="text-base font-extrabold text-amber-400">${st.name}</h3>
+              <p class="text-xs text-emerald-300">${st.address || ''}</p>
+            </div>
+            <button onclick="toggleAdminStoreStatus('${st.id}', ${!st.isOpen})" class="text-xs font-extrabold px-2.5 py-1 rounded-lg ${st.isOpen ? 'bg-emerald-500 text-emerald-950' : 'bg-red-600 text-white'}">
+              ${st.isOpen ? '🟢 OPEN' : '🔴 CLOSED'}
+            </button>
+          </div>
+
+          <div class="bg-[#071912] p-2.5 rounded-xl text-xs grid grid-cols-2 gap-1.5 text-emerald-200">
+            <div>📱 Login ID: <b class="text-white">${st.phone}</b></div>
+            <div>🔑 Password: <b class="text-white">${st.password}</b></div>
+            <div>💰 कमीशन: <b class="text-amber-400">${st.commission}%</b></div>
+            <div>🛵 Rider Code: <b class="text-amber-400 font-mono">${st.riderCode}</b></div>
+          </div>
+
+          <div class="flex gap-2 pt-1">
+            <button onclick="openStoreModal('${st.id}')" class="flex-1 bg-emerald-900 hover:bg-emerald-800 text-amber-300 font-bold py-2 rounded-xl text-xs">✏️ एडिट करें</button>
+            <button onclick="deleteStore('${st.id}')" class="bg-red-950 hover:bg-red-900 text-red-300 font-bold px-3.5 py-2 rounded-xl text-xs">🗑️ डिलीट</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function toggleAdminStoreStatus(id, next) {
+      await FlashKartDB.update(`stores/${id}`, { isOpen: next });
+    }
+
+    async function deleteStore(id) {
+      if (confirm("क्या आप वाकई इस दुकान को डिलीट करना चाहते हैं?")) {
+        await FlashKartDB.remove(`stores/${id}`);
+      }
+    }
+
+    function openStoreModal(id = null) {
+      document.getElementById("storeModal").classList.remove("hidden");
+      if (id && dbState.stores[id]) {
+        const st = dbState.stores[id];
+        document.getElementById("storeModalTitle").textContent = "✏️ दुकान विवरण एडिट करें";
+        document.getElementById("editStoreId").value = st.id;
+        document.getElementById("stName").value = st.name;
+        document.getElementById("stAddress").value = st.address || "";
+        document.getElementById("stPhone").value = st.phone;
+        document.getElementById("stPass").value = st.password;
+        document.getElementById("stComm").value = st.commission;
+        document.getElementById("stRiderCode").value = st.riderCode;
+      } else {
+        document.getElementById("storeModalTitle").textContent = "+ नई दुकान जोड़ें";
+        document.getElementById("editStoreId").value = "";
+        document.getElementById("stName").value = "";
+        document.getElementById("stAddress").value = "";
+        document.getElementById("stPhone").value = "";
+        document.getElementById("stPass").value = "1234";
+        document.getElementById("stComm").value = "12";
+        document.getElementById("stRiderCode").value = "RIDER" + Math.floor(100 + Math.random() * 900);
+      }
+    }
+
+    function closeStoreModal() {
+      document.getElementById("storeModal").classList.add("hidden");
+    }
+
+    async function saveStore() {
+      const editId = document.getElementById("editStoreId").value;
+      const name = document.getElementById("stName").value.trim();
+      const address = document.getElementById("stAddress").value.trim();
+      const phone = document.getElementById("stPhone").value.trim();
+      const password = document.getElementById("stPass").value.trim();
+      const commission = Number(document.getElementById("stComm").value) || 10;
+      const riderCode = document.getElementById("stRiderCode").value.trim().toUpperCase();
+
+      if (!name || !phone || !password || !riderCode) {
+        alert("कृपया दुकान का नाम, मोबाइल नंबर, पासवर्ड और Rider Code भरें!");
+        return;
+      }
+
+      const id = editId || ("store_" + Date.now());
+      const existing = (editId && dbState.stores[editId]) || {};
+
+      await FlashKartDB.set(`stores/${id}`, {
+        id,
+        name,
+        address,
+        phone,
+        password,
+        commission,
+        riderCode,
+        isOpen: existing.isOpen !== undefined ? existing.isOpen : true,
+        settledAmount: existing.settledAmount || 0
+      });
+
+      closeStoreModal();
+    }
+
+    function renderCrm() {
+      const tbody = document.getElementById("crmTableBody");
+      const customers = Object.values(dbState.customers || {});
+      if (!customers.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-emerald-400">अभी कोई ग्राहक डेटा नहीं है।</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = customers.map(c => `
+        <tr class="hover:bg-emerald-950/50">
+          <td class="p-3 font-bold text-white">${c.name}</td>
+          <td class="p-3 font-mono text-amber-300">${c.phone}</td>
+          <td class="p-3 text-emerald-200">${c.address}</td>
+          <td class="p-3 font-bold text-white">${c.totalOrders}</td>
+          <td class="p-3 font-extrabold text-amber-400">₹${c.totalSpent}</td>
+        </tr>
+      `).join("");
+    }
+
+    function populateSettingsForm() {
+      const s = dbState.settings || {};
+      document.getElementById("setAppName").value = s.appName || "FlashKart";
+      document.getElementById("setTagline").value = s.tagline || "";
+      document.getElementById("setLogoPreview").src = s.logoUrl || "";
+      document.getElementById("setBannerText").value = s.bannerText || "";
+      document.getElementById("setFreeLimit").value = s.freeDeliveryLimit || 199;
+      document.getElementById("setDelCharge").value = s.deliveryCharge || 25;
+      document.getElementById("setUpiId").value = s.upiId || "";
+      document.getElementById("setWhatsappTpl").value = (s.whatsappTemplate || "").replace(/\n/g, "
+");
+      document.getElementById("setAdminPass").value = s.adminPassword || "MOHIT@001";
+    }
+
+    async function handleLogoUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      uploadedLogoBase64 = await FlashKartDB.compressImage(file, 200, 0.8);
+      document.getElementById("setLogoPreview").src = uploadedLogoBase64;
+    }
+
+    async function handleQrUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      uploadedQrBase64 = await FlashKartDB.compressImage(file, 260, 0.85);
+      alert("कस्टम QR कोड फोटो तैयार है! नीचे 'सेव करें' बटन दबाएं।");
+    }
+
+    async function saveAdminSettings() {
+      const s = dbState.settings || {};
+      const upiId = document.getElementById("setUpiId").value.trim();
+      const newLogo = uploadedLogoBase64 || s.logoUrl;
+      const newQr = uploadedQrBase64 || (upiId !== s.upiId ? `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=upi://pay?pa=${encodeURIComponent(upiId)}` : s.qrUrl);
+
+      await FlashKartDB.set("settings", {
+        appName: document.getElementById("setAppName").value.trim() || "FlashKart",
+        tagline: document.getElementById("setTagline").value.trim(),
+        logoUrl: newLogo,
+        bannerText: document.getElementById("setBannerText").value.trim(),
+        freeDeliveryLimit: Number(document.getElementById("setFreeLimit").value) || 0,
+        deliveryCharge: Number(document.getElementById("setDelCharge").value) || 0,
+        upiId,
+        qrUrl: newQr,
+        whatsappTemplate: document.getElementById("setWhatsappTpl").value,
+        adminPassword: document.getElementById("setAdminPass").value.trim() || "MOHIT@001"
+      });
+
+      alert("✅ सभी मास्टर सेटिंग्स और ब्रांडिंग लाइव अपडेट हो गईं!");
+    }
+  </script>
+</body>
+</html>
