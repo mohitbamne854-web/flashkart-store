@@ -13,13 +13,10 @@
     .card-bg { background-color: #0b261d; border: 1px solid #154233; }
     .gold-grad { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: #051610; }
     .emerald-grad { background: linear-gradient(135deg, #10b981 0%, #059669 100%); }
-    ::-webkit-scrollbar { width: 4px; height: 4px; }
-    ::-webkit-scrollbar-thumb { background: #154233; border-radius: 4px; }
   </style>
 </head>
 <body class="pb-28">
 
-  <!-- Header -->
   <header class="sticky top-0 z-40 bg-[#051610]/95 backdrop-blur border-b border-[#154233] px-3 py-3">
     <div class="max-w-3xl mx-auto flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5">
@@ -45,37 +42,30 @@
       </div>
     </div>
 
-    <!-- Search Bar -->
     <div class="max-w-3xl mx-auto mt-2.5">
       <input id="search-input" type="text" oninput="renderApp()" placeholder="🔍 ताज़ा सब्ज़ियाँ, फल, दूध, आटा या दुकान खोजें..." class="w-full bg-[#0b261d] border border-[#1a523f] rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-emerald-400/50 focus:outline-none focus:border-amber-400">
     </div>
   </header>
 
-  <!-- Main Content -->
   <main class="max-w-3xl mx-auto px-3 pt-3 space-y-4">
-    <!-- Offer Banner -->
     <div class="gold-grad rounded-2xl p-3.5 shadow-lg flex items-center justify-between gap-3">
       <p id="banner-text" class="text-xs sm:text-sm font-extrabold leading-snug">🎉 मेगा ऑफर: ₹199 से ऊपर के ऑर्डर पर डिलीवरी बिल्कुल मुफ़्त!</p>
       <span id="range-badge" class="shrink-0 bg-[#051610] text-amber-400 text-[11px] font-bold px-2.5 py-1.5 rounded-lg">रेंज: 2.5 KM</span>
     </div>
 
-    <!-- GPS Info Bar -->
     <div id="gps-alert-box" class="card-bg rounded-xl p-2.5 flex items-center justify-between text-xs">
       <span id="gps-detail-msg" class="text-emerald-300">📍 सटीक दूरी देखने के लिए ऊपर <b>GPS लोकेशन</b> दबाएं</span>
       <button type="button" onclick="requestUserGPS()" class="text-amber-400 underline font-bold ml-2 shrink-0">अपडेट करें</button>
     </div>
 
-    <!-- Section Header -->
     <div class="flex items-center justify-between">
       <h2 class="text-sm font-extrabold text-amber-400 tracking-wide">🏪 नज़दीकी दुकानें (MULTI-STORE CART)</h2>
       <span id="store-count-badge" class="text-[11px] text-emerald-400 font-semibold">लोड हो रहा है...</span>
     </div>
 
-    <!-- Stores & Products Container -->
     <div id="stores-container" class="space-y-5"></div>
   </main>
 
-  <!-- Floating Bottom Cart Bar -->
   <div id="bottom-cart-bar" class="hidden fixed bottom-3 left-3 right-3 z-40 max-w-3xl mx-auto">
     <button type="button" onclick="openCartModal()" class="w-full emerald-grad text-white rounded-2xl p-3.5 shadow-2xl flex items-center justify-between border border-emerald-300/30 active:scale-[0.99] transition">
       <div class="text-left">
@@ -98,7 +88,6 @@
       </div>
 
       <div id="cart-range-warning" class="hidden bg-red-950/90 border border-red-500/60 rounded-xl p-3 text-xs text-red-200 leading-relaxed"></div>
-
       <div id="cart-items-list" class="space-y-2.5"></div>
 
       <div class="card-bg rounded-2xl p-3.5 space-y-1.5 text-sm">
@@ -133,17 +122,17 @@
       </div>
 
       <button type="button" id="place-order-btn" onclick="placeOrder()" class="w-full gold-grad font-extrabold py-3.5 rounded-2xl text-sm shadow-xl active:scale-95 transition">
-        ✅ ऑर्डर कन्फर्म करें
+        ✅ Place Order (ऑर्डर प्लेस करें)
       </button>
     </div>
   </div>
 
-  <!-- Order Success Modal -->
+  <!-- Order Placed & Direct Invoice Download Modal -->
   <div id="success-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-[#081f17] border border-emerald-500/50 w-full max-w-md rounded-3xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="text-center space-y-1">
         <div class="w-14 h-14 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-3xl mx-auto">✅</div>
-        <h3 class="text-xl font-extrabold text-amber-400">ऑर्डर कन्फर्म हो गया!</h3>
+        <h3 class="text-xl font-extrabold text-amber-400">Order Placed! (ऑर्डर हो गया)</h3>
         <p id="success-order-id" class="text-xs text-emerald-300 font-bold">ऑर्डर ID: #FK1001</p>
       </div>
 
@@ -155,16 +144,15 @@
         <div class="flex justify-between"><span>पेमेंट मोड:</span><b id="success-paymode">COD</b></div>
       </div>
 
-      <a id="whatsapp-bill-btn" href="#" target="_blank" class="block w-full text-center bg-[#25D366] text-[#051610] font-extrabold py-3 rounded-xl text-sm shadow-lg">
-        📲 WhatsApp पर ई-बिल भेजें
-      </a>
+      <button type="button" id="download-invoice-btn" onclick="downloadCurrentInvoice()" class="w-full gold-grad font-extrabold py-3.5 rounded-xl text-sm shadow-lg active:scale-95 transition">
+        📄 Invoice डाउनलोड करें (Download Bill)
+      </button>
       <button type="button" onclick="closeSuccessModal()" class="w-full bg-emerald-950 text-emerald-200 font-bold py-2.5 rounded-xl text-xs">
         होम स्क्रीन पर वापस जाएं
       </button>
     </div>
   </div>
 
-  <!-- My Orders Modal -->
   <div id="orders-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-[#081f17] border border-[#1a523f] w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[88vh] overflow-y-auto p-4 space-y-3">
       <div class="flex items-center justify-between border-b border-[#154233] pb-2.5">
@@ -180,6 +168,7 @@
     let cart = JSON.parse(localStorage.getItem("FK_CART") || "{}");
     let userLat = null;
     let userLng = null;
+    let lastInvoiceData = null;
 
     function calcDistanceKm(lat1, lon1, lat2, lon2) {
       if (lat1 == null || lon1 == null || !lat2 || !lon2) return null;
@@ -217,7 +206,7 @@
         },
         (err) => {
           btnText.innerText = "अनुमति दें";
-          detailMsg.innerHTML = "⚠️ कृपया Chrome में <b>Location Permission Allow</b> करें ताकि 2.5 KM दूरी जाँची जा सके।";
+          detailMsg.innerHTML = "⚠️ कृपया Chrome में <b>Location Permission Allow</b> करें।";
           alert("कृपया ब्राउज़र सेटिंग में Location (GPS) की अनुमति दें!");
         },
         { enableHighAccuracy: true, timeout: 10000 }
@@ -437,7 +426,7 @@
         btn.classList.add("opacity-50");
       } else {
         btn.disabled = false;
-        btn.innerText = `✅ पास वाले ${info.deliverableStoreIds.size} स्टोर का ऑर्डर कन्फर्म करें (₹${info.grandTotal})`;
+        btn.innerText = `✅ Place Order — पास वाले ${info.deliverableStoreIds.size} स्टोर (₹${info.grandTotal})`;
         btn.classList.remove("opacity-50");
       }
 
@@ -451,6 +440,62 @@
     function toggleUpiBox() {
       const mode = document.querySelector('input[name="pay-mode"]:checked').value;
       document.getElementById("upi-qr-box").classList.toggle("hidden", mode !== "UPI");
+    }
+
+    function triggerInvoiceFileDownload(inv) {
+      const appName = dbData.settings?.appName || "FlashKart";
+      const rowsHtml = inv.stores.map((st) => `
+        <tr><td colspan="4" style="background:#f1f5f9;font-weight:bold;padding:8px;">🏪 ${st.storeName}</td></tr>
+        ${st.items.map((it) => `
+          <tr>
+            <td style="padding:8px;border-bottom:1px solid #e2e8f0;">${it.name} ${it.weight ? `(${it.weight})` : ''}</td>
+            <td style="padding:8px;border-bottom:1px solid #e2e8f0;text-align:center;">${it.qty}</td>
+            <td style="padding:8px;border-bottom:1px solid #e2e8f0;text-align:right;">₹${it.price}</td>
+            <td style="padding:8px;border-bottom:1px solid #e2e8f0;text-align:right;font-weight:bold;">₹${it.total}</td>
+          </tr>
+        `).join("")}
+      `).join("");
+
+      const skippedHtml = inv.skipped ? `<div style="background:#fef2f2;border:1px solid #ef4444;color:#b91c1c;padding:10px;border-radius:8px;margin-top:12px;font-size:13px;"><b>⚠️ नोट (दूरी ज़्यादा होने से ऑर्डर नहीं हुए):</b> ${inv.skipped}</div>` : "";
+
+      const htmlDoc = `<!DOCTYPE html><html lang="hi"><head><meta charset="UTF-8"><title>Invoice_${inv.orderId}</title></head>
+      <body style="font-family:Arial,sans-serif;max-width:650px;margin:20px auto;padding:20px;border:2px solid #065f46;border-radius:12px;color:#0f172a;">
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #065f46;padding-bottom:12px;">
+          <div><h1 style="margin:0;color:#065f46;">⚡ ${appName}</h1><p style="margin:4px 0 0;font-size:12px;color:#475569;">आधिकारिक टैक्स व डिलीवरी इनवॉइस (Tax & Delivery Invoice)</p></div>
+          <div style="text-align:right;"><p style="margin:0;font-weight:bold;">Invoice #: ${inv.orderId}</p><p style="margin:4px 0 0;font-size:12px;color:#475569;">${inv.createdAt}</p></div>
+        </div>
+        <div style="margin:15px 0;font-size:14px;line-height:1.6;">
+          <b>ग्राहक का नाम:</b> ${inv.customerName}<br>
+          <b>मोबाइल नंबर:</b> ${inv.customerPhone}<br>
+          <b>डिलीवरी पता:</b> ${inv.address}<br>
+          <b>पेमेंट मोड:</b> ${inv.paymentMode}
+        </div>
+        <table style="width:100%;border-collapse:collapse;font-size:14px;margin-top:10px;">
+          <thead><tr style="background:#065f46;color:#fff;"><th style="padding:8px;text-align:left;">सामान</th><th style="padding:8px;">मात्रा</th><th style="padding:8px;text-align:right;">रेट</th><th style="padding:8px;text-align:right;">कुल</th></tr></thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+        <div style="margin-top:15px;text-align:right;font-size:15px;line-height:1.8;">
+          सामान कुल: <b>₹${inv.subtotal}</b><br>
+          डिलीवरी चार्ज: <b>₹${inv.delivery}</b><br>
+          <span style="font-size:18px;color:#065f46;">कुल देय राशि: <b>₹${inv.grandTotal}</b></span>
+        </div>
+        ${skippedHtml}
+        <p style="margin-top:25px;text-align:center;font-size:12px;color:#64748b;border-top:1px dashed #cbd5e1;padding-top:10px;">धन्यवाद! ${appName} के साथ खरीदारी करने के लिए आभार।</p>
+      </body></html>`;
+
+      const blob = new Blob([htmlDoc], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `FlashKart_Invoice_${inv.orderId}.html`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadCurrentInvoice() {
+      if (lastInvoiceData) triggerInvoiceFileDownload(lastInvoiceData);
     }
 
     async function placeOrder() {
@@ -472,53 +517,47 @@
       const byStore = {};
       info.deliverableItems.forEach((x) => {
         if (!byStore[x.store.id]) byStore[x.store.id] = { store: x.store, items: [], storeTotal: 0 };
-        const itemPrice = Number(x.prod.price);
-        const lineTotal = itemPrice * x.qty;
+        const itemTotal = Number(x.prod.price) * x.qty;
         byStore[x.store.id].items.push({
           name: x.prod.name,
           weight: x.prod.weight || "",
-          price: itemPrice,
+          price: Number(x.prod.price),
           qty: x.qty,
-          subtotal: lineTotal,
-          total: lineTotal
+          total: itemTotal
         });
-        byStore[x.store.id].storeTotal += lineTotal;
+        byStore[x.store.id].storeTotal += itemTotal;
       });
 
       const storeIds = Object.keys(byStore);
       const perStoreDelivery = storeIds.length > 0 ? Math.round(info.delivery / storeIds.length) : 0;
 
-      // Save Master Order with all compatible field names
       await window.FlashKartDB.set(`orders/${orderId}`, {
         id: orderId,
         customerName: name,
         customerPhone: phone,
-        address: address,
+        address,
         customerAddress: address,
         subtotal: info.subtotal,
         deliveryCharge: info.delivery,
         total: info.grandTotal,
-        grandTotal: info.grandTotal,
         paymentMode: payMode,
         status: "Placed",
         createdAt: now
       });
 
-      let storeBreakdownText = "";
       const storeCardsHtml = [];
+      const invoiceStores = [];
 
       for (const sId of storeIds) {
         const group = byStore[sId];
         const subId = `${orderId}_${sId}`;
         const commPct = Number(group.store.commission || 12);
         const selfCommPct = Number(group.store.selfCommission || 6);
-        const commAmt = Math.round((group.storeTotal * commPct) / 100);
-        const payoutAmt = group.storeTotal - commAmt;
+        const storeEarn = Math.round(group.storeTotal - (group.storeTotal * commPct / 100));
 
-        // Save Sub-Order with both old & new property names so store.html, rider.html & admin.html never show undefined
         await window.FlashKartDB.set(`subOrders/${subId}`, {
           id: subId,
-          orderId: orderId,
+          orderId,
           storeId: sId,
           storeName: group.store.name,
           storeAddress: group.store.address || "",
@@ -526,17 +565,15 @@
           riderCode: group.store.riderCode || "",
           customerName: name,
           customerPhone: phone,
-          address: address,
+          address,
           customerAddress: address,
           items: group.items,
           storeTotal: group.storeTotal,
-          subtotal: group.storeTotal,
           total: group.storeTotal,
+          storeEarning: storeEarn,
           deliveryCharge: perStoreDelivery,
           commissionPct: commPct,
           selfCommissionPct: selfCommPct,
-          commissionAmount: commAmt,
-          storePayout: payoutAmt,
           deliveryType: "PENDING",
           status: "New",
           paymentMode: payMode,
@@ -544,8 +581,7 @@
         });
 
         const itemLines = group.items.map((i) => `${i.name} (${i.qty})`).join(", ");
-        storeBreakdownText += `• *${group.store.name}*: ${itemLines} = ₹${group.storeTotal}
-`;
+        invoiceStores.push({ storeName: group.store.name, items: group.items });
 
         storeCardsHtml.push(`
           <div class="card-bg rounded-xl p-3 flex items-center justify-between gap-2">
@@ -558,13 +594,10 @@
         `);
       }
 
-      const prevCust = (dbData.customers && dbData.customers[phone]) || {};
       await window.FlashKartDB.set(`customers/${phone}`, {
-        phone: phone,
-        name: name,
-        address: address,
-        totalOrders: Number(prevCust.totalOrders || 0) + 1,
-        totalSpent: Number(prevCust.totalSpent || 0) + info.grandTotal,
+        phone,
+        name,
+        address,
         lastOrder: now
       });
 
@@ -573,38 +606,33 @@
       localStorage.setItem("FK_USER_PHONE", phone);
 
       const skippedBox = document.getElementById("success-skipped-box");
-      let skippedMsgForWA = "";
+      let skippedNames = "";
       if (info.outOfRangeItems.length > 0) {
-        const skippedNames = info.outOfRangeItems.map((x) => `${x.prod.name} (${x.store.name})`).join(", ");
+        skippedNames = info.outOfRangeItems.map((x) => `${x.prod.name} (${x.store.name})`).join(", ");
         skippedBox.innerHTML = `⚠️ <b>नोट:</b> दूरी ज़्यादा होने के कारण ये सामान ऑर्डर नहीं हुए हैं: <b>${skippedNames}</b>`;
         skippedBox.classList.remove("hidden");
-        skippedMsgForWA = `
-⚠️ *नोट (दूरी ज़्यादा होने से ऑर्डर नहीं हुए):* ${skippedNames}`;
       } else {
         skippedBox.classList.add("hidden");
       }
+
+      lastInvoiceData = {
+        orderId,
+        createdAt: now,
+        customerName: name,
+        customerPhone: phone,
+        address,
+        paymentMode: payMode,
+        subtotal: info.subtotal,
+        delivery: info.delivery,
+        grandTotal: info.grandTotal,
+        stores: invoiceStores,
+        skipped: skippedNames
+      };
 
       document.getElementById("success-order-id").innerText = `ऑर्डर ID: #${orderId}`;
       document.getElementById("success-stores-list").innerHTML = storeCardsHtml.join("");
       document.getElementById("success-total").innerText = `₹${info.grandTotal}`;
       document.getElementById("success-paymode").innerText = payMode;
-
-      const appName = dbData.settings?.appName || "FlashKart";
-      const waText = `🛍️ *${appName} - आधिकारिक ई-बिल*
---------------------------
-ऑर्डर ID: #${orderId}
-ग्राहक: ${name}
-पता: ${address}
---------------------------
-*दुकान-वार विवरण:*
-${storeBreakdownText}--------------------------
-कुल सामान: ₹${info.subtotal}
-डिलीवरी चार्ज: ₹${info.delivery}
-*कुल देय राशि: ₹${info.grandTotal}*
-पेमेंट मोड: ${payMode}${skippedMsgForWA}
---------------------------
-धन्यवाद! ${appName} से ऑर्डर करने के लिए आभार।`;
-      document.getElementById("whatsapp-bill-btn").href = `https://wa.me/?text=${encodeURIComponent(waText)}`;
 
       closeCartModal();
       document.getElementById("success-modal").classList.remove("hidden");
@@ -613,6 +641,27 @@ ${storeBreakdownText}--------------------------
 
     function closeSuccessModal() {
       document.getElementById("success-modal").classList.add("hidden");
+    }
+
+    function downloadPastOrderInvoice(subId) {
+      const o = (dbData.subOrders || {})[subId];
+      if (!o) return;
+      triggerInvoiceFileDownload({
+        orderId: o.orderId || o.id,
+        createdAt: o.createdAt || "",
+        customerName: o.customerName || "",
+        customerPhone: o.customerPhone || "",
+        address: o.address || o.customerAddress || "",
+        paymentMode: o.paymentMode || "COD",
+        subtotal: o.storeTotal || o.total || 0,
+        delivery: o.deliveryCharge || 0,
+        grandTotal: (Number(o.storeTotal || o.total || 0) + Number(o.deliveryCharge || 0)),
+        stores: [{
+          storeName: o.storeName || "",
+          items: (o.items || []).map((i) => ({ name: i.name, weight: i.weight || "", price: i.price || 0, qty: i.qty || 1, total: i.total || ((i.price || 0) * (i.qty || 1)) }))
+        }],
+        skipped: ""
+      });
     }
 
     function openOrdersModal() {
@@ -631,9 +680,12 @@ ${storeBreakdownText}--------------------------
               </div>
               <span class="text-[10px] font-bold px-2 py-1 rounded-lg bg-emerald-900 text-emerald-200">${o.status}</span>
             </div>
-            <div class="flex items-center justify-between pt-1 border-t border-[#154233]">
-              <span class="text-xs font-bold text-white">₹${o.storeTotal || o.total || 0} (${o.deliveryType === 'SELF' ? '🛵 दुकान खुद भेज रही है' : '⚡ FlashKart राइडर'})</span>
-              ${o.storePhone ? `<a href="tel:${o.storePhone}" class="bg-emerald-600 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg">📞 दुकान पर कॉल करें</a>` : ''}
+            <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-[#154233] flex-wrap">
+              <span class="text-xs font-bold text-white">₹${o.storeTotal || o.total} (${o.deliveryType === 'SELF' ? '🛵 दुकान खुद भेज रही है' : '⚡ FlashKart राइडर'})</span>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="downloadPastOrderInvoice('${o.id}')" class="gold-grad text-[11px] font-extrabold px-2.5 py-1.5 rounded-lg">📄 Invoice</button>
+                ${o.storePhone ? `<a href="tel:${o.storePhone}" class="bg-emerald-600 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg">📞 कॉल</a>` : ''}
+              </div>
             </div>
           </div>
         `).join("");
