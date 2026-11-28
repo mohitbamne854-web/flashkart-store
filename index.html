@@ -1,703 +1,663 @@
 <!DOCTYPE html>
 <html lang="hi">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>FlashKart - 10 Minute Quick Commerce</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FlashKart - 10-Minute Express Delivery</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script src="firebase-config.js"></script>
   <style>
-    body { background-color: #051610; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; }
-    .card-bg { background-color: #0b261d; border: 1px solid #154233; }
-    .gold-grad { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: #051610; }
-    .emerald-grad { background: linear-gradient(135deg, #10b981 0%, #059669 100%); }
+    body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: #f4f6fb; }
+    .header-sticky { position: sticky; top: 0; z-index: 9999; pointer-events: auto; }
+    button { cursor: pointer; pointer-events: auto; }
   </style>
 </head>
-<body class="pb-28">
+<body class="pb-28 text-slate-800">
 
-  <header class="sticky top-0 z-40 bg-[#051610]/95 backdrop-blur border-b border-[#154233] px-3 py-3">
-    <div class="max-w-3xl mx-auto flex items-center justify-between gap-2">
+  <!-- Top Fixed / Sticky Header with High Z-Index so GPS Button Always Clicks -->
+  <header class="header-sticky bg-gradient-to-r from-emerald-600 to-teal-700 text-white shadow-lg">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-2.5">
-        <img id="app-logo" src="https://cdn-icons-png.flaticon.com/512/3081/3081840.png" alt="Logo" class="w-10 h-10 rounded-xl object-cover border border-amber-400/40 bg-emerald-950 p-1">
+        <img id="appLogo" src="" alt="Logo" class="hidden w-9 h-9 rounded-lg object-cover bg-white p-0.5" />
         <div>
-          <div class="flex items-center gap-1.5">
-            <h1 id="app-name" class="text-lg font-extrabold text-amber-400 tracking-tight">FlashKart</h1>
-            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">⚡ 10 MIN</span>
-          </div>
-          <p id="app-tagline" class="text-[11px] text-emerald-300/80">10 मिनट में ताज़ा किराना और सब्ज़ियाँ</p>
+          <h1 id="appTitle" class="text-xl font-extrabold tracking-tight flex items-center gap-1.5">
+            ⚡ FlashKart
+          </h1>
+          <p class="text-[11px] text-emerald-100">10-मिनट हाइपरलोकल डिलीवरी</p>
         </div>
       </div>
 
+      <!-- GPS Button -->
       <div class="flex items-center gap-2">
-        <button type="button" id="gps-btn" onclick="requestUserGPS()" class="flex items-center gap-1 px-2.5 py-2 rounded-xl bg-emerald-900/90 border border-emerald-500/50 text-emerald-200 text-xs font-bold active:scale-95 transition cursor-pointer">
-          <span>📡</span>
-          <span id="gps-status-text">GPS लोकेशन</span>
-        </button>
-        <button type="button" onclick="openOrdersModal()" class="flex items-center gap-1 px-2.5 py-2 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-300 text-xs font-bold active:scale-95 transition cursor-pointer">
-          <span>📦</span>
-          <span>मेरे ऑर्डर</span>
+        <button id="gpsBtn" type="button" onclick="requestCustomerGPS()"
+          class="bg-amber-400 hover:bg-amber-300 active:scale-95 text-slate-950 font-bold text-xs sm:text-sm px-3.5 py-2 rounded-xl shadow flex items-center gap-1.5 transition">
+          <span>📍</span>
+          <span id="gpsBtnText">GPS लोकेशन चालू करें</span>
         </button>
       </div>
     </div>
 
-    <div class="max-w-3xl mx-auto mt-2.5">
-      <input id="search-input" type="text" oninput="renderApp()" placeholder="🔍 ताज़ा सब्ज़ियाँ, फल, दूध, आटा या दुकान खोजें..." class="w-full bg-[#0b261d] border border-[#1a523f] rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-emerald-400/50 focus:outline-none focus:border-amber-400">
+    <!-- Live GPS Status Bar -->
+    <div id="gpsStatusBanner" class="bg-red-600 text-white text-xs px-4 py-1.5 text-center font-medium">
+      ⚠️ डिलीवरी के लिए ऊपर वाला <b>GPS लोकेशन</b> बटन दबाएं (अधिकतम <span id="maxKmBanner">2.5</span> KM दायरा अनिवार्य)
     </div>
   </header>
 
-  <main class="max-w-3xl mx-auto px-3 pt-3 space-y-4">
-    <div class="gold-grad rounded-2xl p-3.5 shadow-lg flex items-center justify-between gap-3">
-      <p id="banner-text" class="text-xs sm:text-sm font-extrabold leading-snug">🎉 मेगा ऑफर: ₹199 से ऊपर के ऑर्डर पर डिलीवरी बिल्कुल मुफ़्त!</p>
-      <span id="range-badge" class="shrink-0 bg-[#051610] text-amber-400 text-[11px] font-bold px-2.5 py-1.5 rounded-lg">रेंज: 2.5 KM</span>
-    </div>
+  <main class="max-w-5xl mx-auto px-4 pt-4 space-y-6">
 
-    <div id="gps-alert-box" class="card-bg rounded-xl p-2.5 flex items-center justify-between text-xs">
-      <span id="gps-detail-msg" class="text-emerald-300">📍 सटीक दूरी देखने के लिए ऊपर <b>GPS लोकेशन</b> दबाएं</span>
-      <button type="button" onclick="requestUserGPS()" class="text-amber-400 underline font-bold ml-2 shrink-0">अपडेट करें</button>
-    </div>
+    <!-- Search & Store Filter -->
+    <section class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 space-y-3">
+      <div class="flex flex-col sm:flex-row gap-3">
+        <input id="searchInput" type="text" oninput="renderApp()"
+          placeholder="🔍 सामान या दुकान खोजें (जैसे: Atta, Milk, Tomatoes)..."
+          class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm" />
+        <select id="storeFilter" onchange="renderApp()"
+          class="px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-medium">
+          <option value="ALL">सभी दुकानें (All Stores)</option>
+        </select>
+      </div>
+    </section>
 
-    <div class="flex items-center justify-between">
-      <h2 class="text-sm font-extrabold text-amber-400 tracking-wide">🏪 नज़दीकी दुकानें (MULTI-STORE CART)</h2>
-      <span id="store-count-badge" class="text-[11px] text-emerald-400 font-semibold">लोड हो रहा है...</span>
-    </div>
+    <!-- Nearby Stores Section -->
+    <section>
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-lg font-bold text-slate-900">🏪 नज़दीकी दुकानें (Stores)</h2>
+        <span id="storeCountBadge" class="text-xs font-semibold bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full">0 दुकानें</span>
+      </div>
+      <div id="storesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+    </section>
 
-    <div id="stores-container" class="space-y-5"></div>
+    <!-- Products Catalog Section -->
+    <section>
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-lg font-bold text-slate-900">🛒 उपलब्ध सामान (Products)</h2>
+        <span id="productCountBadge" class="text-xs font-semibold bg-slate-200 text-slate-700 px-2.5 py-1 rounded-full">0 आइटम</span>
+      </div>
+      <div id="productsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5"></div>
+    </section>
+
+    <!-- Recent Orders & Direct Invoice Download -->
+    <section id="recentOrdersSection" class="hidden bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
+      <h2 class="text-base font-bold text-slate-900 mb-3">🧾 आपके हाल के ऑर्डर और सीधे Invoice डाउनलोड</h2>
+      <div id="recentOrdersList" class="space-y-3"></div>
+    </section>
+
   </main>
 
-  <div id="bottom-cart-bar" class="hidden fixed bottom-3 left-3 right-3 z-40 max-w-3xl mx-auto">
-    <button type="button" onclick="openCartModal()" class="w-full emerald-grad text-white rounded-2xl p-3.5 shadow-2xl flex items-center justify-between border border-emerald-300/30 active:scale-[0.99] transition">
-      <div class="text-left">
-        <p id="cart-bar-count" class="text-xs font-bold text-emerald-100">0 आइटम (0 दुकान)</p>
-        <p id="cart-bar-total" class="text-base font-extrabold">₹0</p>
+  <!-- Bottom Floating Cart Bar -->
+  <div id="bottomCartBar" class="fixed bottom-0 inset-x-0 z-50 bg-white border-t border-slate-200 shadow-2xl px-4 py-3">
+    <div class="max-w-5xl mx-auto flex items-center justify-between gap-3">
+      <div>
+        <div class="text-xs text-slate-500 font-medium">मल्टी-स्टोर कार्ट (<span id="cartItemCount">0</span> आइटम)</div>
+        <div class="text-lg font-extrabold text-slate-900">कुल: ₹<span id="cartTotalDisplay">0</span></div>
       </div>
-      <div class="flex items-center gap-1.5 bg-[#051610]/40 px-3.5 py-2 rounded-xl font-extrabold text-sm">
-        <span>कार्ट देखें</span>
-        <span>➔</span>
-      </div>
-    </button>
-  </div>
-
-  <!-- Cart & Checkout Modal -->
-  <div id="cart-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-[#081f17] border border-[#1a523f] w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto p-4 space-y-4">
-      <div class="flex items-center justify-between border-b border-[#154233] pb-3">
-        <h3 class="text-lg font-extrabold text-amber-400">🛒 मल्टी-स्टोर कार्ट व चेकआउट</h3>
-        <button type="button" onclick="closeCartModal()" class="w-8 h-8 rounded-full bg-emerald-950 text-emerald-300 font-bold">✕</button>
-      </div>
-
-      <div id="cart-range-warning" class="hidden bg-red-950/90 border border-red-500/60 rounded-xl p-3 text-xs text-red-200 leading-relaxed"></div>
-      <div id="cart-items-list" class="space-y-2.5"></div>
-
-      <div class="card-bg rounded-2xl p-3.5 space-y-1.5 text-sm">
-        <div class="flex justify-between text-emerald-200"><span>सामान का कुल मूल्य (पास वाले स्टोर):</span><span id="bill-subtotal" class="font-bold">₹0</span></div>
-        <div class="flex justify-between text-emerald-200"><span>डिलीवरी चार्ज:</span><span id="bill-delivery" class="font-bold">₹0</span></div>
-        <div class="flex justify-between text-base font-extrabold text-amber-400 border-t border-[#154233] pt-2"><span>कुल देय राशि:</span><span id="bill-grand-total">₹0</span></div>
-      </div>
-
-      <div class="space-y-2.5">
-        <h4 class="text-xs font-bold text-amber-300 uppercase">📍 डिलीवरी पता और संपर्क</h4>
-        <input id="cust-name" type="text" placeholder="आपका पूरा नाम *" class="w-full bg-[#0b261d] border border-[#1a523f] rounded-xl px-3.5 py-2.5 text-sm text-white">
-        <input id="cust-phone" type="tel" maxlength="10" placeholder="10 अंकों का मोबाइल नंबर *" class="w-full bg-[#0b261d] border border-[#1a523f] rounded-xl px-3.5 py-2.5 text-sm text-white">
-        <textarea id="cust-address" rows="2" placeholder="फ्लैट नं, सोसाइटी / गली, लैंडमार्क (जैसे Regency Anantam) *" class="w-full bg-[#0b261d] border border-[#1a523f] rounded-xl px-3.5 py-2.5 text-sm text-white"></textarea>
-      </div>
-
-      <div class="space-y-2">
-        <h4 class="text-xs font-bold text-amber-300 uppercase">💳 पेमेंट का तरीका चुनें</h4>
-        <div class="grid grid-cols-2 gap-2">
-          <label class="card-bg rounded-xl p-2.5 flex items-center gap-2 cursor-pointer border-amber-400/50">
-            <input type="radio" name="pay-mode" value="COD" checked onchange="toggleUpiBox()" class="accent-amber-400">
-            <span class="text-xs font-bold">💵 कैश (COD)</span>
-          </label>
-          <label class="card-bg rounded-xl p-2.5 flex items-center gap-2 cursor-pointer">
-            <input type="radio" name="pay-mode" value="UPI" onchange="toggleUpiBox()" class="accent-amber-400">
-            <span class="text-xs font-bold">📱 ऑनलाइन UPI / QR</span>
-          </label>
-        </div>
-        <div id="upi-qr-box" class="hidden card-bg rounded-2xl p-3 text-center space-y-2">
-          <img id="checkout-qr-img" src="" alt="UPI QR" class="w-36 h-36 mx-auto rounded-xl bg-white p-1.5">
-          <p class="text-xs text-emerald-300">UPI ID: <b id="checkout-upi-id" class="text-amber-400">flashkart@upi</b></p>
-        </div>
-      </div>
-
-      <button type="button" id="place-order-btn" onclick="placeOrder()" class="w-full gold-grad font-extrabold py-3.5 rounded-2xl text-sm shadow-xl active:scale-95 transition">
-        ✅ Place Order (ऑर्डर प्लेस करें)
+      <button type="button" onclick="openCartModal()"
+        class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-2.5 rounded-xl shadow-md text-sm flex items-center gap-2">
+        <span>कार्ट देखें और ऑर्डर करें</span>
+        <span>→</span>
       </button>
     </div>
   </div>
 
-  <!-- Order Placed & Direct Invoice Download Modal -->
-  <div id="success-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-[#081f17] border border-emerald-500/50 w-full max-w-md rounded-3xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
-      <div class="text-center space-y-1">
-        <div class="w-14 h-14 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-3xl mx-auto">✅</div>
-        <h3 class="text-xl font-extrabold text-amber-400">Order Placed! (ऑर्डर हो गया)</h3>
-        <p id="success-order-id" class="text-xs text-emerald-300 font-bold">ऑर्डर ID: #FK1001</p>
+  <!-- Multi-Store Checkout & Cart Modal -->
+  <div id="cartModal" class="hidden fixed inset-0 z-[10000] bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b pb-3">
+        <h3 class="text-lg font-extrabold text-slate-900">🛍️ मल्टी-स्टोर कार्ट और चेकआउट</h3>
+        <button type="button" onclick="closeCartModal()" class="text-slate-500 hover:text-slate-900 text-xl font-bold px-2">✕</button>
       </div>
 
-      <div id="success-skipped-box" class="hidden bg-red-950/90 border border-red-500/60 rounded-xl p-3 text-xs text-red-200 leading-relaxed"></div>
-      <div id="success-stores-list" class="space-y-2.5"></div>
+      <div id="cartItemsContainer" class="space-y-3 max-h-60 overflow-y-auto pr-1"></div>
 
-      <div class="card-bg rounded-xl p-3 text-xs space-y-1">
-        <div class="flex justify-between"><span>कुल भुगतान:</span><b id="success-total" class="text-amber-400 text-sm">₹0</b></div>
-        <div class="flex justify-between"><span>पेमेंट मोड:</span><b id="success-paymode">COD</b></div>
+      <!-- Customer Details Form -->
+      <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 space-y-2.5">
+        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-600">डिलीवरी विवरण (अनिवार्य)</h4>
+        <input id="custName" type="text" placeholder="आपका पूरा नाम *"
+          class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white" />
+        <input id="custPhone" type="tel" maxlength="10" placeholder="10-अंकों का मोबाइल नंबर *"
+          class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white" />
+        <textarea id="custAddress" rows="2" placeholder="पूरा पता / मकान नंबर / लैंडमार्क *"
+          class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"></textarea>
+        <div class="flex items-center justify-between text-xs pt-1">
+          <span class="font-semibold text-slate-600">पेमेंट मोड:</span>
+          <select id="paymentMethod" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold">
+            <option value="COD">Cash on Delivery (COD)</option>
+            <option value="UPI">UPI Instant Pay</option>
+          </select>
+        </div>
       </div>
 
-      <button type="button" id="download-invoice-btn" onclick="downloadCurrentInvoice()" class="w-full gold-grad font-extrabold py-3.5 rounded-xl text-sm shadow-lg active:scale-95 transition">
-        📄 Invoice डाउनलोड करें (Download Bill)
-      </button>
-      <button type="button" onclick="closeSuccessModal()" class="w-full bg-emerald-950 text-emerald-200 font-bold py-2.5 rounded-xl text-xs">
-        होम स्क्रीन पर वापस जाएं
+      <!-- Bill Summary -->
+      <div class="bg-emerald-50/70 p-3.5 rounded-2xl border border-emerald-200 text-sm space-y-1">
+        <div class="flex justify-between"><span>सामान का मूल्य:</span><span class="font-semibold">₹<span id="billSubtotal">0</span></span></div>
+        <div class="flex justify-between"><span>डिलीवरी चार्ज (प्रति दुकान):</span><span class="font-semibold">₹<span id="billDelivery">0</span></span></div>
+        <div class="flex justify-between text-base font-extrabold text-emerald-900 border-t border-emerald-200 pt-1.5 mt-1.5">
+          <span>कुल देय राशि:</span><span>₹<span id="billGrandTotal">0</span></span>
+        </div>
+      </div>
+
+      <!-- Strict GPS Lock Warning inside Modal -->
+      <div id="modalGpsLockMsg" class="hidden bg-red-100 border border-red-300 text-red-800 text-xs p-3 rounded-xl font-semibold">
+        🚫 GPS लोकेशन बंद है या कोई दुकान 2.5 KM से बाहर है। Place Order लॉक है।
+      </div>
+
+      <button id="placeOrderBtn" type="button" onclick="placeMultiStoreOrder()"
+        class="w-full py-3.5 rounded-xl font-extrabold text-white bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-400 disabled:cursor-not-allowed shadow-lg text-sm transition">
+        ✅ Place Order (सीधा ऑर्डर करें)
       </button>
     </div>
   </div>
 
-  <div id="orders-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-[#081f17] border border-[#1a523f] w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[88vh] overflow-y-auto p-4 space-y-3">
-      <div class="flex items-center justify-between border-b border-[#154233] pb-2.5">
-        <h3 class="text-base font-extrabold text-amber-400">📦 मेरे लाइव ऑर्डर</h3>
-        <button type="button" onclick="document.getElementById('orders-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-emerald-950 text-emerald-300 font-bold">✕</button>
+  <!-- Invoice Modal (Direct Download without WhatsApp) -->
+  <div id="invoiceModal" class="hidden fixed inset-0 z-[10001] bg-black/70 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl p-5 shadow-2xl space-y-4">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 class="font-extrabold text-emerald-700 text-lg">🎉 ऑर्डर कन्फर्म हो गया!</h3>
+        <button type="button" onclick="document.getElementById('invoiceModal').classList.add('hidden')" class="text-slate-500 font-bold">✕</button>
       </div>
-      <div id="my-orders-list" class="space-y-3"></div>
+      <div id="invoicePreviewBox" class="bg-slate-50 p-3 rounded-xl border text-xs font-mono whitespace-pre-wrap max-h-64 overflow-y-auto"></div>
+      <div class="flex gap-2">
+        <button id="downloadInvoiceBtn" type="button"
+          class="flex-1 bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 rounded-xl text-sm">
+          ⬇️ Invoice डाउनलोड करें (.html / Print)
+        </button>
+      </div>
     </div>
   </div>
 
   <script>
-    let dbData = { settings: {}, stores: {}, products: {}, orders: {}, subOrders: {} };
-    let cart = JSON.parse(localStorage.getItem("FK_CART") || "{}");
-    let userLat = null;
-    let userLng = null;
-    let lastInvoiceData = null;
+    let appData = { settings: { maxDeliveryKm: 2.5, deliveryCharge: 19 }, stores: [], products: [], orders: [] };
+    let customerGPS = null; // { lat, lng }
+    let cart = JSON.parse(localStorage.getItem("fk_customer_cart") || "{}");
 
-    function calcDistanceKm(lat1, lon1, lat2, lon2) {
-      if (lat1 == null || lon1 == null || !lat2 || !lon2) return null;
-      const R = 6371;
-      const dLat = (Number(lat2) - Number(lat1)) * Math.PI / 180;
-      const dLon = (Number(lon2) - Number(lon1)) * Math.PI / 180;
-      const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-                Math.cos(Number(lat1) * Math.PI / 180) * Math.cos(Number(lat2) * Math.PI / 180) *
-                Math.sin(dLon / 2) * Math.sin(dLon / 2);
-      return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+    function saveCart() {
+      localStorage.setItem("fk_customer_cart", JSON.stringify(cart));
+      updateCartUI();
     }
 
-    function formatDist(km) {
-      if (km === null) return "दूरी अज्ञात";
-      if (km < 1) return `${Math.round(km * 1000)} मीटर दूर`;
-      return `${km.toFixed(2)} km दूर`;
-    }
+    // Reliable GPS Handler with clear visual feedback
+    function requestCustomerGPS() {
+      const btn = document.getElementById("gpsBtn");
+      const btnText = document.getElementById("gpsBtnText");
+      const banner = document.getElementById("gpsStatusBanner");
 
-    function requestUserGPS() {
-      const btnText = document.getElementById("gps-status-text");
-      const detailMsg = document.getElementById("gps-detail-msg");
-      btnText.innerText = "खोज रहा है...";
       if (!navigator.geolocation) {
-        btnText.innerText = "GPS नहीं है";
-        detailMsg.innerHTML = "⚠️ आपके ब्राउज़र में GPS सपोर्ट नहीं है।";
+        alert("आपके ब्राउज़र में GPS सपोर्ट उपलब्ध नहीं है।");
         return;
       }
+
+      btnText.textContent = "लोकेशन खोज रहे हैं...";
+      btn.classList.add("opacity-80");
+
       navigator.geolocation.getCurrentPosition(
         (pos) => {
-          userLat = pos.coords.latitude;
-          userLng = pos.coords.longitude;
-          btnText.innerText = "GPS सक्रिय ✓";
-          detailMsg.innerHTML = `✅ आपकी लोकेशन सेट: <b>${userLat.toFixed(4)}, ${userLng.toFixed(4)}</b>`;
+          customerGPS = {
+            lat: Number(pos.coords.latitude.toFixed(6)),
+            lng: Number(pos.coords.longitude.toFixed(6))
+          };
+          localStorage.setItem("fk_last_gps", JSON.stringify(customerGPS));
+          btn.classList.remove("opacity-80", "bg-amber-400");
+          btn.classList.add("bg-white", "text-emerald-800");
+          btnText.textContent = `GPS सक्रिय (${customerGPS.lat.toFixed(3)}, ${customerGPS.lng.toFixed(3)})`;
+          banner.className = "bg-emerald-900 text-emerald-100 text-xs px-4 py-1.5 text-center font-medium";
+          banner.innerHTML = `✅ GPS लोकेशन सत्यापित! केवल <b>${appData.settings.maxDeliveryKm} KM</b> के भीतर की दुकानों से ऑर्डर चालू है।`;
           renderApp();
+          updateCartUI();
         },
         (err) => {
-          btnText.innerText = "अनुमति दें";
-          detailMsg.innerHTML = "⚠️ कृपया Chrome में <b>Location Permission Allow</b> करें।";
-          alert("कृपया ब्राउज़र सेटिंग में Location (GPS) की अनुमति दें!");
+          btn.classList.remove("opacity-80");
+          btnText.textContent = "GPS पुनः प्रयास करें";
+          banner.className = "bg-red-600 text-white text-xs px-4 py-1.5 text-center font-medium";
+          banner.innerHTML = `❌ GPS अनुमति नहीं मिली (${err.message})। बिना GPS के सभी सामान Out of Stock और ऑर्डर लॉक रहेंगे।`;
+          renderApp();
+          updateCartUI();
         },
-        { enableHighAccuracy: true, timeout: 10000 }
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
       );
     }
 
-    function isStoreDeliverable(store) {
-      const maxKm = parseFloat(dbData.settings?.maxDeliveryKm || 2.5);
-      if (userLat === null || !store.lat || !store.lng) return { ok: true, dist: null, maxKm };
-      const dist = calcDistanceKm(userLat, userLng, store.lat, store.lng);
-      return { ok: dist <= maxKm, dist, maxKm };
+    function getStoreDistanceInfo(store) {
+      const maxKm = Number(appData.settings.maxDeliveryKm || 2.5);
+      if (!customerGPS) {
+        return { hasGps: false, distance: null, withinRange: false, maxKm };
+      }
+      const dist = window.FlashKartDB.calculateDistanceKm(customerGPS.lat, customerGPS.lng, store.lat, store.lng);
+      return {
+        hasGps: true,
+        distance: dist,
+        withinRange: dist <= maxKm && store.isOpen !== false,
+        maxKm
+      };
     }
 
     function renderApp() {
-      const s = dbData.settings || {};
-      document.getElementById("app-name").innerText = s.appName || "FlashKart";
-      document.getElementById("app-tagline").innerText = s.tagline || "10 मिनट में ताज़ा किराना और सब्ज़ियाँ";
-      if (s.logoUrl) document.getElementById("app-logo").src = s.logoUrl;
-      if (s.bannerText) document.getElementById("banner-text").innerText = s.bannerText;
-      const maxKm = parseFloat(s.maxDeliveryKm || 2.5);
-      document.getElementById("range-badge").innerText = `रेंज: ${maxKm} KM`;
-
-      const query = (document.getElementById("search-input").value || "").toLowerCase().trim();
-      const stores = Object.values(dbData.stores || {});
-      const products = Object.values(dbData.products || {});
-      const container = document.getElementById("stores-container");
-
-      document.getElementById("store-count-badge").innerText = `${stores.length} दुकानें उपलब्ध`;
-
-      if (stores.length === 0) {
-        container.innerHTML = `<div class="card-bg rounded-2xl p-6 text-center text-sm text-emerald-300">अभी कोई दुकान रजिस्टर्ड नहीं है। कृपया Admin Panel से दुकान जोड़ें।</div>`;
-        updateBottomCart();
-        return;
+      const maxKm = Number(appData.settings.maxDeliveryKm || 2.5);
+      document.getElementById("maxKmBanner").textContent = maxKm;
+      document.getElementById("appTitle").innerHTML = `⚡ ${appData.settings.appName || "FlashKart"}`;
+      if (appData.settings.logoUrl) {
+        const logoEl = document.getElementById("appLogo");
+        logoEl.src = appData.settings.logoUrl;
+        logoEl.classList.remove("hidden");
       }
 
-      let html = "";
-      stores.forEach((store) => {
-        const storeProds = products.filter((p) => p.storeId === store.id && (!query || p.name.toLowerCase().includes(query) || store.name.toLowerCase().includes(query)));
-        if (query && storeProds.length === 0 && !store.name.toLowerCase().includes(query)) return;
+      // Populate store filter dropdown safely
+      const storeFilter = document.getElementById("storeFilter");
+      const currentVal = storeFilter.value;
+      storeFilter.innerHTML = `<option value="ALL">सभी दुकानें (${appData.stores.length})</option>` +
+        appData.stores.map(s => `<option value="${s.id}">${s.name}</option>`).join("");
+      if ([...storeFilter.options].some(o => o.value === currentVal)) {
+        storeFilter.value = currentVal;
+      }
 
-        const rangeInfo = isStoreDeliverable(store);
-        const isClosed = store.isOpen === false;
-        const canOrderStore = !isClosed && rangeInfo.ok;
+      const searchTerm = (document.getElementById("searchInput").value || "").toLowerCase().trim();
+      const selectedStoreId = storeFilter.value;
 
-        html += `
-          <div class="card-bg rounded-2xl p-3.5 space-y-3 ${!canOrderStore ? 'opacity-80' : ''}">
-            <div class="flex items-start justify-between gap-2 border-b border-[#154233] pb-2.5">
-              <div>
-                <div class="flex items-center gap-2 flex-wrap">
-                  <h3 class="text-base font-extrabold text-white">${store.name}</h3>
-                  ${isClosed
-                    ? `<span class="text-[10px] bg-red-500/20 text-red-300 border border-red-500/40 px-2 py-0.5 rounded-full font-bold">दुकान बंद है</span>`
-                    : rangeInfo.ok
-                      ? `<span class="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2 py-0.5 rounded-full font-bold">⚡ 10-15 Min</span>`
-                      : `<span class="text-[10px] bg-red-500/20 text-red-300 border border-red-500/40 px-2 py-0.5 rounded-full font-bold">🚫 ${rangeInfo.maxKm} KM से बाहर</span>`
-                  }
-                </div>
-                <p class="text-xs text-emerald-300/80 mt-0.5">${store.address || ""}</p>
-                <p class="text-[11px] font-bold mt-1 ${rangeInfo.ok ? 'text-amber-400' : 'text-red-400'}">
-                  📍 ${rangeInfo.dist !== null ? formatDist(rangeInfo.dist) : (store.lat ? 'दूरी देखने के लिए GPS दबाएं' : 'दुकान का GPS सेट नहीं')}
-                </p>
-              </div>
-              ${store.phone ? `<a href="tel:${store.phone}" class="shrink-0 bg-emerald-900/90 border border-emerald-500/40 text-emerald-200 text-xs font-bold px-2.5 py-1.5 rounded-xl">📞 कॉल</a>` : ''}
-            </div>
-
-            ${storeProds.length === 0
-              ? `<p class="text-xs text-emerald-400/60 py-2">इस दुकान में अभी कोई सामान नहीं जुड़ा है।</p>`
-              : `<div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                  ${storeProds.map((p) => {
-                    const qty = cart[p.id] || 0;
-                    const outOfStock = p.inStock === false || !canOrderStore;
-                    const outLabel = isClosed ? "दुकान बंद" : (!rangeInfo.ok ? "दूरी ज़्यादा है" : "Out of Stock");
-                    return `
-                      <div class="bg-[#061a13] border border-[#154233] rounded-xl p-2.5 flex flex-col justify-between">
-                        <div>
-                          <img src="${p.image || 'https://cdn-icons-png.flaticon.com/512/3081/3081840.png'}" alt="${p.name}" class="w-full h-24 object-cover rounded-lg mb-2 bg-emerald-950">
-                          <p class="text-xs font-bold text-white line-clamp-2">${p.name}</p>
-                          <p class="text-[11px] text-emerald-400 mt-0.5">${p.weight || ''}</p>
-                        </div>
-                        <div class="mt-2 pt-2 border-t border-[#154233]/70 flex items-center justify-between gap-1">
-                          <div>
-                            ${p.mrp && Number(p.mrp) > Number(p.price) ? `<span class="text-[10px] line-through text-emerald-500 block">₹${p.mrp}</span>` : ''}
-                            <span class="text-sm font-extrabold text-amber-400">₹${p.price}</span>
-                          </div>
-                          ${outOfStock
-                            ? `<span class="text-[10px] font-bold text-red-400 bg-red-950/80 border border-red-500/40 px-2 py-1 rounded-lg text-center">🚫 ${outLabel}</span>`
-                            : qty === 0
-                              ? `<button type="button" onclick="addToCart('${p.id}')" class="gold-grad text-xs font-extrabold px-3 py-1.5 rounded-lg active:scale-95">+ ADD</button>`
-                              : `<div class="flex items-center gap-1.5 bg-emerald-800 rounded-lg px-2 py-1">
-                                  <button type="button" onclick="changeQty('${p.id}', -1)" class="font-extrabold text-sm px-1">-</button>
-                                  <span class="text-xs font-extrabold">${qty}</span>
-                                  <button type="button" onclick="changeQty('${p.id}', 1)" class="font-extrabold text-sm px-1">+</button>
-                                </div>`
-                          }
-                        </div>
-                      </div>
-                    `;
-                  }).join("")}
-                </div>`
-            }
-          </div>
-        `;
+      // Render Stores
+      const storesGrid = document.getElementById("storesGrid");
+      const filteredStores = appData.stores.filter(s => {
+        if (selectedStoreId !== "ALL" && s.id !== selectedStoreId) return false;
+        if (!searchTerm) return true;
+        return s.name.toLowerCase().includes(searchTerm) || (s.category || "").toLowerCase().includes(searchTerm);
       });
 
-      container.innerHTML = html;
-      updateBottomCart();
-    }
+      document.getElementById("storeCountBadge").textContent = `${filteredStores.length} दुकानें`;
 
-    function addToCart(prodId) {
-      const prod = dbData.products[prodId];
-      if (!prod) return;
-      const store = dbData.stores[prod.storeId];
-      if (store) {
-        const rangeInfo = isStoreDeliverable(store);
-        if (!rangeInfo.ok) {
-          alert(`⚠️ यह स्टोर आपसे ${rangeInfo.dist.toFixed(2)} km दूर है (सीमा: ${rangeInfo.maxKm} km)! आप इस दुकान का सामान कार्ट में ऐड नहीं कर सकते।`);
-          return;
-        }
+      if (!filteredStores.length) {
+        storesGrid.innerHTML = `<div class="col-span-full bg-white p-6 rounded-2xl text-center text-slate-500 text-sm border">कोई दुकान नहीं मिली।</div>`;
+      } else {
+        storesGrid.innerHTML = filteredStores.map(store => {
+          const info = getStoreDistanceInfo(store);
+          let statusBadge = "";
+          if (!info.hasGps) {
+            statusBadge = `<span class="bg-amber-100 text-amber-800 text-[11px] font-bold px-2.5 py-1 rounded-full">📍 GPS बंद (Locked)</span>`;
+          } else if (info.withinRange) {
+            statusBadge = `<span class="bg-emerald-100 text-emerald-800 text-[11px] font-bold px-2.5 py-1 rounded-full">✅ ${info.distance} KM दूर (10 Min)</span>`;
+          } else {
+            statusBadge = `<span class="bg-red-100 text-red-700 text-[11px] font-bold px-2.5 py-1 rounded-full">🚫 ${info.distance} KM (${maxKm} KM से बाहर)</span>`;
+          }
+
+          return `
+            <div class="bg-white p-4 rounded-2xl shadow-xs border ${info.withinRange ? 'border-emerald-200' : 'border-slate-200'} flex flex-col justify-between gap-3">
+              <div>
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <h3 class="font-extrabold text-slate-900 text-base">${store.name}</h3>
+                    <p class="text-xs text-slate-500">${store.category || "General Store"} • ${store.address || ""}</p>
+                  </div>
+                  ${statusBadge}
+                </div>
+              </div>
+              <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+                <a href="tel:${store.phone}" class="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-3 py-2 rounded-xl">
+                  📞 दुकान पर कॉल करें (${store.phone})
+                </a>
+                <button type="button" onclick="document.getElementById('storeFilter').value='${store.id}'; renderApp();"
+                  class="text-xs font-bold text-emerald-700 hover:underline">
+                  सामान देखें →
+                </button>
+              </div>
+            </div>
+          `;
+        }).join("");
       }
-      cart[prodId] = (cart[prodId] || 0) + 1;
-      localStorage.setItem("FK_CART", JSON.stringify(cart));
-      renderApp();
+
+      // Render Products
+      const productsGrid = document.getElementById("productsGrid");
+      const filteredProducts = appData.products.filter(p => {
+        if (selectedStoreId !== "ALL" && p.storeId !== selectedStoreId) return false;
+        if (!searchTerm) return true;
+        const st = appData.stores.find(s => s.id === p.storeId);
+        return p.name.toLowerCase().includes(searchTerm) ||
+               (p.category || "").toLowerCase().includes(searchTerm) ||
+               (st && st.name.toLowerCase().includes(searchTerm));
+      });
+
+      document.getElementById("productCountBadge").textContent = `${filteredProducts.length} आइटम`;
+
+      if (!filteredProducts.length) {
+        productsGrid.innerHTML = `<div class="col-span-full bg-white p-8 rounded-2xl text-center text-slate-500 text-sm border">कोई सामान उपलब्ध नहीं है।</div>`;
+      } else {
+        productsGrid.innerHTML = filteredProducts.map(prod => {
+          const store = appData.stores.find(s => s.id === prod.storeId) || { name: "Unknown Store" };
+          const distInfo = getStoreDistanceInfo(store);
+          // Strict rule: If GPS off OR > 2.5 KM OR admin marked Out of Stock => Show Out of Stock & Lock Add button
+          const isAvailable = Boolean(prod.inStock) && distInfo.hasGps && distInfo.withinRange;
+          const qty = cart[prod.id] || 0;
+
+          let outReason = "Out of Stock";
+          if (!distInfo.hasGps) outReason = "Out of Stock (GPS ऑन करें)";
+          else if (!distInfo.withinRange) outReason = `Out of Stock (>${maxKm} KM)`;
+
+          return `
+            <div class="bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-xs flex flex-col justify-between ${!isAvailable ? 'opacity-80' : ''}">
+              <div>
+                <div class="relative h-32 bg-slate-100">
+                  <img src="${prod.image || 'https://via.placeholder.com/300x200?text=FlashKart'}" alt="${prod.name}"
+                    class="w-full h-full object-cover ${!isAvailable ? 'grayscale' : ''}" />
+                  ${!isAvailable ? `<span class="absolute top-2 left-2 bg-red-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-md shadow">${outReason}</span>` : `<span class="absolute top-2 left-2 bg-emerald-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-md">⚡ 10 Min</span>`}
+                </div>
+                <div class="p-3">
+                  <div class="text-[10px] font-bold text-emerald-700 truncate">🏪 ${store.name}</div>
+                  <h4 class="font-bold text-slate-900 text-sm line-clamp-2 mt-0.5 leading-snug">${prod.name}</h4>
+                  <div class="text-xs text-slate-500 mt-0.5">${prod.unit || ""}</div>
+                </div>
+              </div>
+              <div class="px-3 pb-3 pt-1 flex items-center justify-between">
+                <div>
+                  <span class="font-extrabold text-slate-900 text-sm">₹${prod.price}</span>
+                  ${prod.mrp ? `<span class="text-[11px] text-slate-400 line-through ml-1">₹${prod.mrp}</span>` : ""}
+                </div>
+                ${!isAvailable ? `
+                  <button type="button" disabled class="bg-slate-200 text-slate-500 text-[11px] font-bold px-2.5 py-1.5 rounded-lg cursor-not-allowed">
+                    Out of Stock
+                  </button>
+                ` : qty > 0 ? `
+                  <div class="flex items-center bg-emerald-600 text-white rounded-lg overflow-hidden text-xs font-bold">
+                    <button type="button" onclick="changeQty('${prod.id}', -1)" class="px-2.5 py-1.5 hover:bg-emerald-700">−</button>
+                    <span class="px-2">${qty}</span>
+                    <button type="button" onclick="changeQty('${prod.id}', 1)" class="px-2.5 py-1.5 hover:bg-emerald-700">+</button>
+                  </div>
+                ` : `
+                  <button type="button" onclick="changeQty('${prod.id}', 1)"
+                    class="border-2 border-emerald-600 text-emerald-700 hover:bg-emerald-600 hover:text-white font-extrabold text-xs px-3 py-1 rounded-lg transition">
+                    + ADD
+                  </button>
+                `}
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      renderRecentOrders();
+      updateCartUI();
     }
 
     function changeQty(prodId, delta) {
       const next = (cart[prodId] || 0) + delta;
       if (next <= 0) delete cart[prodId];
       else cart[prodId] = next;
-      localStorage.setItem("FK_CART", JSON.stringify(cart));
+      saveCart();
       renderApp();
-      if (!document.getElementById("cart-modal").classList.contains("hidden")) {
-        openCartModal();
-      }
     }
 
-    function getCartAnalysis() {
-      const deliverableItems = [];
-      const outOfRangeItems = [];
-      const deliverableStoreIds = new Set();
+    function getCartBreakdown() {
+      const items = [];
+      const storeIds = new Set();
+      let subtotal = 0;
+      let hasInvalidLocationItem = false;
 
-      Object.entries(cart).forEach(([prodId, qty]) => {
-        const prod = dbData.products[prodId];
-        if (!prod || qty <= 0) return;
-        const store = dbData.stores[prod.storeId];
-        if (!store) return;
-        const rangeInfo = isStoreDeliverable(store);
-        if (rangeInfo.ok && store.isOpen !== false) {
-          deliverableItems.push({ prod, store, qty });
-          deliverableStoreIds.add(store.id);
-        } else {
-          outOfRangeItems.push({ prod, store, qty, dist: rangeInfo.dist });
-        }
-      });
+      for (const [prodId, qty] of Object.entries(cart)) {
+        const prod = appData.products.find(p => p.id === prodId);
+        if (!prod) continue;
+        const store = appData.stores.find(s => s.id === prod.storeId);
+        const distInfo = store ? getStoreDistanceInfo(store) : { hasGps: false, withinRange: false };
+        const valid = Boolean(prod.inStock) && distInfo.hasGps && distInfo.withinRange;
+        if (!valid) hasInvalidLocationItem = true;
+        storeIds.add(prod.storeId);
+        subtotal += Number(prod.price) * qty;
+        items.push({ prod, store, qty, valid, distInfo });
+      }
 
-      const subtotal = deliverableItems.reduce((sum, x) => sum + Number(x.prod.price) * x.qty, 0);
-      const freeLimit = Number(dbData.settings?.freeDeliveryLimit ?? 199);
-      const delCharge = Number(dbData.settings?.deliveryCharge ?? 25);
-      const delivery = subtotal === 0 ? 0 : (subtotal >= freeLimit ? 0 : delCharge);
-      const grandTotal = subtotal + delivery;
-
-      return { deliverableItems, outOfRangeItems, deliverableStoreIds, subtotal, delivery, grandTotal };
+      const deliveryChargePerStore = Number(appData.settings.deliveryCharge || 19);
+      const deliveryTotal = storeIds.size * deliveryChargePerStore;
+      return {
+        items,
+        storeCount: storeIds.size,
+        subtotal,
+        deliveryTotal,
+        grandTotal: subtotal + deliveryTotal,
+        hasInvalidLocationItem
+      };
     }
 
-    function updateBottomCart() {
-      const bar = document.getElementById("bottom-cart-bar");
-      const info = getCartAnalysis();
-      const totalCount = info.deliverableItems.reduce((s, x) => s + x.qty, 0) + info.outOfRangeItems.reduce((s, x) => s + x.qty, 0);
-      if (totalCount === 0) {
-        bar.classList.add("hidden");
-        return;
+    function updateCartUI() {
+      const summary = getCartBreakdown();
+      const totalCount = summary.items.reduce((acc, i) => acc + i.qty, 0);
+      document.getElementById("cartItemCount").textContent = totalCount;
+      document.getElementById("cartTotalDisplay").textContent = summary.grandTotal;
+      document.getElementById("billSubtotal").textContent = summary.subtotal;
+      document.getElementById("billDelivery").textContent = summary.deliveryTotal;
+      document.getElementById("billGrandTotal").textContent = summary.grandTotal;
+
+      const container = document.getElementById("cartItemsContainer");
+      if (!summary.items.length) {
+        container.innerHTML = `<p class="text-center text-sm text-slate-500 py-4">आपका कार्ट खाली है।</p>`;
+      } else {
+        container.innerHTML = summary.items.map(({ prod, store, qty, valid }) => `
+          <div class="flex items-center justify-between bg-slate-50 p-2.5 rounded-xl border ${valid ? 'border-slate-200' : 'border-red-300 bg-red-50'}">
+            <div>
+              <div class="text-[11px] font-bold text-emerald-700">🏪 ${store ? store.name : "Store"}</div>
+              <div class="text-sm font-bold text-slate-900">${prod.name}</div>
+              <div class="text-xs text-slate-600">₹${prod.price} × ${qty} = ₹${prod.price * qty}</div>
+              ${!valid ? `<div class="text-[11px] font-bold text-red-600">⚠️ GPS बंद या ${appData.settings.maxDeliveryKm} KM सीमा से बाहर</div>` : ""}
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="changeQty('${prod.id}', -1)" class="w-7 h-7 rounded-lg bg-white border font-bold">−</button>
+              <span class="text-xs font-bold px-1">${qty}</span>
+              <button type="button" onclick="changeQty('${prod.id}', 1)" class="w-7 h-7 rounded-lg bg-white border font-bold">+</button>
+            </div>
+          </div>
+        `).join("");
       }
-      bar.classList.remove("hidden");
-      document.getElementById("cart-bar-count").innerText = `${totalCount} आइटम (${info.deliverableStoreIds.size} पास वाले स्टोर)`;
-      document.getElementById("cart-bar-total").innerText = `₹${info.grandTotal}`;
+
+      const placeBtn = document.getElementById("placeOrderBtn");
+      const lockMsg = document.getElementById("modalGpsLockMsg");
+      const canOrder = Boolean(customerGPS) && summary.items.length > 0 && !summary.hasInvalidLocationItem;
+
+      placeBtn.disabled = !canOrder;
+      if (!customerGPS || summary.hasInvalidLocationItem) {
+        lockMsg.classList.remove("hidden");
+        lockMsg.textContent = `🚫 सख्त GPS लॉक: बिना GPS लोकेशन या ${appData.settings.maxDeliveryKm} KM दायरे से बाहर Place Order लॉक है।`;
+      } else {
+        lockMsg.classList.add("hidden");
+      }
     }
 
     function openCartModal() {
-      const info = getCartAnalysis();
-      const warnBox = document.getElementById("cart-range-warning");
-
-      if (info.outOfRangeItems.length > 0) {
-        const names = info.outOfRangeItems.map((x) => `<b>${x.prod.name}</b> (${x.store.name})`).join(", ");
-        warnBox.innerHTML = `⚠️ <b>सूचना:</b> ये सामान दूरी ज़्यादा होने के कारण ऑर्डर नहीं हो पाएंगे: ${names}। आपका ऑर्डर सिर्फ पास वाले <b>${info.deliverableStoreIds.size} स्टोर</b> का ही होगा!`;
-        warnBox.classList.remove("hidden");
-      } else {
-        warnBox.classList.add("hidden");
-      }
-
-      const listEl = document.getElementById("cart-items-list");
-      const allItems = [...info.deliverableItems.map((x) => ({ ...x, valid: true })), ...info.outOfRangeItems.map((x) => ({ ...x, valid: false }))];
-
-      listEl.innerHTML = allItems.map((x) => `
-        <div class="card-bg rounded-xl p-2.5 flex items-center justify-between gap-2 ${!x.valid ? 'border-red-500/60 opacity-75' : ''}">
-          <div>
-            <p class="text-xs font-bold text-white">${x.prod.name} ${!x.valid ? '<span class="text-red-400">(दूरी ज़्यादा - ऑर्डर नहीं होगा)</span>' : ''}</p>
-            <p class="text-[11px] text-emerald-400">${x.store.name} • ₹${x.prod.price} x ${x.qty}</p>
-          </div>
-          <div class="flex items-center gap-1.5 bg-emerald-900 rounded-lg px-2 py-1">
-            <button type="button" onclick="changeQty('${x.prod.id}', -1)" class="font-bold px-1">-</button>
-            <span class="text-xs font-bold">${x.qty}</span>
-            <button type="button" onclick="changeQty('${x.prod.id}', 1)" class="font-bold px-1">+</button>
-          </div>
-        </div>
-      `).join("");
-
-      document.getElementById("bill-subtotal").innerText = `₹${info.subtotal}`;
-      document.getElementById("bill-delivery").innerText = info.delivery === 0 ? "FREE ₹0" : `₹${info.delivery}`;
-      document.getElementById("bill-grand-total").innerText = `₹${info.grandTotal}`;
-
-      document.getElementById("checkout-upi-id").innerText = dbData.settings?.upiId || "flashkart@upi";
-      document.getElementById("checkout-qr-img").src = dbData.settings?.qrUrl || `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=upi://pay?pa=${dbData.settings?.upiId || 'flashkart@upi'}`;
-
-      const btn = document.getElementById("place-order-btn");
-      if (info.deliverableItems.length === 0) {
-        btn.disabled = true;
-        btn.innerText = "🚫 पास वाले स्टोर का कोई सामान नहीं है";
-        btn.classList.add("opacity-50");
-      } else {
-        btn.disabled = false;
-        btn.innerText = `✅ Place Order — पास वाले ${info.deliverableStoreIds.size} स्टोर (₹${info.grandTotal})`;
-        btn.classList.remove("opacity-50");
-      }
-
-      document.getElementById("cart-modal").classList.remove("hidden");
+      updateCartUI();
+      document.getElementById("cartModal").classList.remove("hidden");
     }
 
     function closeCartModal() {
-      document.getElementById("cart-modal").classList.add("hidden");
+      document.getElementById("cartModal").classList.add("hidden");
     }
 
-    function toggleUpiBox() {
-      const mode = document.querySelector('input[name="pay-mode"]:checked').value;
-      document.getElementById("upi-qr-box").classList.toggle("hidden", mode !== "UPI");
+    async function placeMultiStoreOrder() {
+      const summary = getCartBreakdown();
+      if (!customerGPS || !summary.items.length || summary.hasInvalidLocationItem) {
+        alert(`GPS लोकेशन चालू करें और सुनिश्चित करें कि सभी दुकानें ${appData.settings.maxDeliveryKm} KM के भीतर हैं।`);
+        return;
+      }
+
+      const custName = document.getElementById("custName").value.trim();
+      const custPhone = document.getElementById("custPhone").value.trim();
+      const custAddress = document.getElementById("custAddress").value.trim();
+      const paymentMethod = document.getElementById("paymentMethod").value;
+
+      if (!custName || custPhone.length < 10 || !custAddress) {
+        alert("कृपया नाम, 10-अंकों का मोबाइल नंबर और पूरा पता भरें।");
+        return;
+      }
+
+      // Group items by store (Multi-store split orders)
+      const grouped = {};
+      summary.items.forEach(({ prod, store, qty }) => {
+        if (!grouped[prod.storeId]) {
+          grouped[prod.storeId] = { store, items: [], subtotal: 0 };
+        }
+        grouped[prod.storeId].items.push({
+          productId: prod.id,
+          name: prod.name,
+          unit: prod.unit || "",
+          price: Number(prod.price),
+          qty: qty,
+          total: Number(prod.price) * qty
+        });
+        grouped[prod.storeId].subtotal += Number(prod.price) * qty;
+      });
+
+      const createdOrders = [];
+      const deliveryCharge = Number(appData.settings.deliveryCharge || 19);
+      const storeFee = Number(appData.settings.storeFeePerOrder || 40);
+
+      for (const [storeId, group] of Object.entries(grouped)) {
+        const orderPayload = {
+          storeId: storeId,
+          storeName: group.store ? group.store.name : "Store",
+          storePhone: group.store ? group.store.phone : "",
+          storeLat: group.store ? group.store.lat : null,
+          storeLng: group.store ? group.store.lng : null,
+          customerName: custName,
+          customerPhone: custPhone,
+          customerAddress: custAddress,
+          customerLat: customerGPS.lat,
+          customerLng: customerGPS.lng,
+          paymentMethod: paymentMethod,
+          items: group.items,
+          subtotal: group.subtotal,
+          deliveryCharge: deliveryCharge,
+          grandTotal: group.subtotal + deliveryCharge,
+          storePlatformFee: storeFee,
+          storeNetEarning: group.subtotal - storeFee,
+          status: "PLACED"
+        };
+        const savedOrder = await window.FlashKartDB.createOrder(orderPayload);
+        createdOrders.push(savedOrder);
+      }
+
+      // Save customer's own order IDs locally for instant invoice access
+      const myOrderIds = JSON.parse(localStorage.getItem("fk_my_order_ids") || "[]");
+      createdOrders.forEach(o => myOrderIds.unshift(o.id));
+      localStorage.setItem("fk_my_order_ids", JSON.stringify(myOrderIds));
+
+      cart = {};
+      saveCart();
+      closeCartModal();
+      renderApp();
+
+      // Show Direct Invoice Modal (No WhatsApp redirect)
+      showInvoiceModal(createdOrders);
     }
 
-    function triggerInvoiceFileDownload(inv) {
-      const appName = dbData.settings?.appName || "FlashKart";
-      const rowsHtml = inv.stores.map((st) => `
-        <tr><td colspan="4" style="background:#f1f5f9;font-weight:bold;padding:8px;">🏪 ${st.storeName}</td></tr>
-        ${st.items.map((it) => `
-          <tr>
-            <td style="padding:8px;border-bottom:1px solid #e2e8f0;">${it.name} ${it.weight ? `(${it.weight})` : ''}</td>
-            <td style="padding:8px;border-bottom:1px solid #e2e8f0;text-align:center;">${it.qty}</td>
-            <td style="padding:8px;border-bottom:1px solid #e2e8f0;text-align:right;">₹${it.price}</td>
-            <td style="padding:8px;border-bottom:1px solid #e2e8f0;text-align:right;font-weight:bold;">₹${it.total}</td>
-          </tr>
-        `).join("")}
+    function generateInvoiceHTML(ordersList) {
+      const appName = appData.settings.appName || "FlashKart";
+      const rows = ordersList.map(o => `
+        <div style="border:1px solid #cbd5e1; border-radius:10px; padding:14px; margin-bottom:14px;">
+          <div style="display:flex; justify-content:space-between; font-weight:bold; border-bottom:1px dashed #94a3b8; padding-bottom:6px;">
+            <span>Order ID: #${o.id}</span>
+            <span>Store: ${o.storeName}</span>
+          </div>
+          <p style="font-size:12px; color:#475569; margin:6px 0;">
+            Customer: <b>${o.customerName}</b> (${o.customerPhone})<br/>
+            Address: ${o.customerAddress}<br/>
+            GPS: ${o.customerLat}, ${o.customerLng} | Payment: ${o.paymentMethod}
+          </p>
+          <table style="width:100%; border-collapse:collapse; font-size:13px; margin-top:8px;">
+            <thead>
+              <tr style="background:#f1f5f9; text-align:left;">
+                <th style="padding:6px;">Item</th>
+                <th style="padding:6px;">Qty</th>
+                <th style="padding:6px; text-align:right;">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${o.items.map(it => `
+                <tr>
+                  <td style="padding:6px; border-bottom:1px solid #e2e8f0;">${it.name}</td>
+                  <td style="padding:6px; border-bottom:1px solid #e2e8f0;">${it.qty}</td>
+                  <td style="padding:6px; border-bottom:1px solid #e2e8f0; text-align:right;">₹${it.total}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+          <div style="text-align:right; font-size:13px; margin-top:8px;">
+            <div>Subtotal: ₹${o.subtotal}</div>
+            <div>Delivery Fee: ₹${o.deliveryCharge}</div>
+            <div style="font-size:15px; font-weight:800; color:#065f46;">Grand Total: ₹${o.grandTotal}</div>
+          </div>
+        </div>
       `).join("");
 
-      const skippedHtml = inv.skipped ? `<div style="background:#fef2f2;border:1px solid #ef4444;color:#b91c1c;padding:10px;border-radius:8px;margin-top:12px;font-size:13px;"><b>⚠️ नोट (दूरी ज़्यादा होने से ऑर्डर नहीं हुए):</b> ${inv.skipped}</div>` : "";
+      return `<!DOCTYPE html>
+<html lang="hi">
+<head><meta charset="UTF-8"><title>${appName} Tax Invoice</title></head>
+<body style="font-family:Arial,sans-serif; max-width:680px; margin:20px auto; color:#0f172a;">
+  <h2 style="margin-bottom:2px; color:#047857;">⚡ ${appName} — Official Customer Invoice</h2>
+  <p style="font-size:12px; color:#64748b; margin-top:0;">Generated on: ${new Date().toLocaleString("en-IN")}</p>
+  ${rows}
+  <p style="font-size:11px; color:#64748b; text-align:center;">Thank you for ordering with ${appName} 10-Minute Delivery!</p>
+</body>
+</html>`;
+    }
 
-      const htmlDoc = `<!DOCTYPE html><html lang="hi"><head><meta charset="UTF-8"><title>Invoice_${inv.orderId}</title></head>
-      <body style="font-family:Arial,sans-serif;max-width:650px;margin:20px auto;padding:20px;border:2px solid #065f46;border-radius:12px;color:#0f172a;">
-        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #065f46;padding-bottom:12px;">
-          <div><h1 style="margin:0;color:#065f46;">⚡ ${appName}</h1><p style="margin:4px 0 0;font-size:12px;color:#475569;">आधिकारिक टैक्स व डिलीवरी इनवॉइस (Tax & Delivery Invoice)</p></div>
-          <div style="text-align:right;"><p style="margin:0;font-weight:bold;">Invoice #: ${inv.orderId}</p><p style="margin:4px 0 0;font-size:12px;color:#475569;">${inv.createdAt}</p></div>
-        </div>
-        <div style="margin:15px 0;font-size:14px;line-height:1.6;">
-          <b>ग्राहक का नाम:</b> ${inv.customerName}<br>
-          <b>मोबाइल नंबर:</b> ${inv.customerPhone}<br>
-          <b>डिलीवरी पता:</b> ${inv.address}<br>
-          <b>पेमेंट मोड:</b> ${inv.paymentMode}
-        </div>
-        <table style="width:100%;border-collapse:collapse;font-size:14px;margin-top:10px;">
-          <thead><tr style="background:#065f46;color:#fff;"><th style="padding:8px;text-align:left;">सामान</th><th style="padding:8px;">मात्रा</th><th style="padding:8px;text-align:right;">रेट</th><th style="padding:8px;text-align:right;">कुल</th></tr></thead>
-          <tbody>${rowsHtml}</tbody>
-        </table>
-        <div style="margin-top:15px;text-align:right;font-size:15px;line-height:1.8;">
-          सामान कुल: <b>₹${inv.subtotal}</b><br>
-          डिलीवरी चार्ज: <b>₹${inv.delivery}</b><br>
-          <span style="font-size:18px;color:#065f46;">कुल देय राशि: <b>₹${inv.grandTotal}</b></span>
-        </div>
-        ${skippedHtml}
-        <p style="margin-top:25px;text-align:center;font-size:12px;color:#64748b;border-top:1px dashed #cbd5e1;padding-top:10px;">धन्यवाद! ${appName} के साथ खरीदारी करने के लिए आभार।</p>
-      </body></html>`;
-
-      const blob = new Blob([htmlDoc], { type: "text/html;charset=utf-8" });
+    function downloadDirectInvoice(ordersList) {
+      const htmlContent = generateInvoiceHTML(ordersList);
+      const blob = new Blob([htmlContent], { type: "text/html;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `FlashKart_Invoice_${inv.orderId}.html`;
+      a.download = `FlashKart-Invoice-${ordersList[0].id}.html`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
     }
 
-    function downloadCurrentInvoice() {
-      if (lastInvoiceData) triggerInvoiceFileDownload(lastInvoiceData);
+    function showInvoiceModal(ordersList) {
+      const preview = ordersList.map(o =>
+        `Order #${o.id} | ${o.storeName}
+Customer: ${o.customerName} (${o.customerPhone})
+` +
+        o.items.map(i => ` - ${i.name} x${i.qty} = ₹${i.total}`).join("
+") +
+        `
+Delivery: ₹${o.deliveryCharge} | Total: ₹${o.grandTotal}`
+      ).join("
+-------------------------
+");
+
+      document.getElementById("invoicePreviewBox").textContent = preview;
+      document.getElementById("downloadInvoiceBtn").onclick = () => downloadDirectInvoice(ordersList);
+      document.getElementById("invoiceModal").classList.remove("hidden");
     }
 
-    async function placeOrder() {
-      const name = document.getElementById("cust-name").value.trim();
-      const phone = document.getElementById("cust-phone").value.trim();
-      const address = document.getElementById("cust-address").value.trim();
-      if (!name || phone.length < 10 || !address) {
-        alert("कृपया अपना नाम, 10 अंकों का मोबाइल नंबर और पूरा पता भरें!");
+    function renderRecentOrders() {
+      const myIds = JSON.parse(localStorage.getItem("fk_my_order_ids") || "[]");
+      const myOrders = appData.orders.filter(o => myIds.includes(o.id));
+      const sec = document.getElementById("recentOrdersSection");
+      const list = document.getElementById("recentOrdersList");
+
+      if (!myOrders.length) {
+        sec.classList.add("hidden");
         return;
       }
-
-      const info = getCartAnalysis();
-      if (info.deliverableItems.length === 0) return;
-
-      const payMode = document.querySelector('input[name="pay-mode"]:checked').value;
-      const orderId = "FK" + Math.floor(100000 + Math.random() * 900000);
-      const now = new Date().toLocaleString("hi-IN");
-
-      const byStore = {};
-      info.deliverableItems.forEach((x) => {
-        if (!byStore[x.store.id]) byStore[x.store.id] = { store: x.store, items: [], storeTotal: 0 };
-        const itemTotal = Number(x.prod.price) * x.qty;
-        byStore[x.store.id].items.push({
-          name: x.prod.name,
-          weight: x.prod.weight || "",
-          price: Number(x.prod.price),
-          qty: x.qty,
-          total: itemTotal
-        });
-        byStore[x.store.id].storeTotal += itemTotal;
-      });
-
-      const storeIds = Object.keys(byStore);
-      const perStoreDelivery = storeIds.length > 0 ? Math.round(info.delivery / storeIds.length) : 0;
-
-      await window.FlashKartDB.set(`orders/${orderId}`, {
-        id: orderId,
-        customerName: name,
-        customerPhone: phone,
-        address,
-        customerAddress: address,
-        subtotal: info.subtotal,
-        deliveryCharge: info.delivery,
-        total: info.grandTotal,
-        paymentMode: payMode,
-        status: "Placed",
-        createdAt: now
-      });
-
-      const storeCardsHtml = [];
-      const invoiceStores = [];
-
-      for (const sId of storeIds) {
-        const group = byStore[sId];
-        const subId = `${orderId}_${sId}`;
-        const commPct = Number(group.store.commission || 12);
-        const selfCommPct = Number(group.store.selfCommission || 6);
-        const storeEarn = Math.round(group.storeTotal - (group.storeTotal * commPct / 100));
-
-        await window.FlashKartDB.set(`subOrders/${subId}`, {
-          id: subId,
-          orderId,
-          storeId: sId,
-          storeName: group.store.name,
-          storeAddress: group.store.address || "",
-          storePhone: group.store.phone || "",
-          riderCode: group.store.riderCode || "",
-          customerName: name,
-          customerPhone: phone,
-          address,
-          customerAddress: address,
-          items: group.items,
-          storeTotal: group.storeTotal,
-          total: group.storeTotal,
-          storeEarning: storeEarn,
-          deliveryCharge: perStoreDelivery,
-          commissionPct: commPct,
-          selfCommissionPct: selfCommPct,
-          deliveryType: "PENDING",
-          status: "New",
-          paymentMode: payMode,
-          createdAt: now
-        });
-
-        const itemLines = group.items.map((i) => `${i.name} (${i.qty})`).join(", ");
-        invoiceStores.push({ storeName: group.store.name, items: group.items });
-
-        storeCardsHtml.push(`
-          <div class="card-bg rounded-xl p-3 flex items-center justify-between gap-2">
-            <div>
-              <p class="text-xs font-extrabold text-white">${group.store.name}</p>
-              <p class="text-[11px] text-emerald-300">${itemLines} • <b>₹${group.storeTotal}</b></p>
-            </div>
-            ${group.store.phone ? `<a href="tel:${group.store.phone}" class="shrink-0 bg-emerald-600 text-white text-xs font-extrabold px-3 py-2 rounded-xl shadow">📞 दुकान पर कॉल करें</a>` : ''}
+      sec.classList.remove("hidden");
+      list.innerHTML = myOrders.map(o => `
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded-xl border">
+          <div>
+            <div class="text-xs font-extrabold text-slate-900">#${o.id} • ${o.storeName} <span class="ml-1 px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">${o.status}</span></div>
+            <div class="text-xs text-slate-600">कुल राशि: ₹${o.grandTotal} • ${o.items.length} आइटम</div>
           </div>
-        `);
-      }
-
-      await window.FlashKartDB.set(`customers/${phone}`, {
-        phone,
-        name,
-        address,
-        lastOrder: now
-      });
-
-      info.deliverableItems.forEach((x) => delete cart[x.prod.id]);
-      localStorage.setItem("FK_CART", JSON.stringify(cart));
-      localStorage.setItem("FK_USER_PHONE", phone);
-
-      const skippedBox = document.getElementById("success-skipped-box");
-      let skippedNames = "";
-      if (info.outOfRangeItems.length > 0) {
-        skippedNames = info.outOfRangeItems.map((x) => `${x.prod.name} (${x.store.name})`).join(", ");
-        skippedBox.innerHTML = `⚠️ <b>नोट:</b> दूरी ज़्यादा होने के कारण ये सामान ऑर्डर नहीं हुए हैं: <b>${skippedNames}</b>`;
-        skippedBox.classList.remove("hidden");
-      } else {
-        skippedBox.classList.add("hidden");
-      }
-
-      lastInvoiceData = {
-        orderId,
-        createdAt: now,
-        customerName: name,
-        customerPhone: phone,
-        address,
-        paymentMode: payMode,
-        subtotal: info.subtotal,
-        delivery: info.delivery,
-        grandTotal: info.grandTotal,
-        stores: invoiceStores,
-        skipped: skippedNames
-      };
-
-      document.getElementById("success-order-id").innerText = `ऑर्डर ID: #${orderId}`;
-      document.getElementById("success-stores-list").innerHTML = storeCardsHtml.join("");
-      document.getElementById("success-total").innerText = `₹${info.grandTotal}`;
-      document.getElementById("success-paymode").innerText = payMode;
-
-      closeCartModal();
-      document.getElementById("success-modal").classList.remove("hidden");
-      renderApp();
-    }
-
-    function closeSuccessModal() {
-      document.getElementById("success-modal").classList.add("hidden");
-    }
-
-    function downloadPastOrderInvoice(subId) {
-      const o = (dbData.subOrders || {})[subId];
-      if (!o) return;
-      triggerInvoiceFileDownload({
-        orderId: o.orderId || o.id,
-        createdAt: o.createdAt || "",
-        customerName: o.customerName || "",
-        customerPhone: o.customerPhone || "",
-        address: o.address || o.customerAddress || "",
-        paymentMode: o.paymentMode || "COD",
-        subtotal: o.storeTotal || o.total || 0,
-        delivery: o.deliveryCharge || 0,
-        grandTotal: (Number(o.storeTotal || o.total || 0) + Number(o.deliveryCharge || 0)),
-        stores: [{
-          storeName: o.storeName || "",
-          items: (o.items || []).map((i) => ({ name: i.name, weight: i.weight || "", price: i.price || 0, qty: i.qty || 1, total: i.total || ((i.price || 0) * (i.qty || 1)) }))
-        }],
-        skipped: ""
-      });
-    }
-
-    function openOrdersModal() {
-      const savedPhone = localStorage.getItem("FK_USER_PHONE") || "";
-      const subs = Object.values(dbData.subOrders || {}).filter((o) => !savedPhone || o.customerPhone === savedPhone).reverse();
-      const list = document.getElementById("my-orders-list");
-      if (subs.length === 0) {
-        list.innerHTML = `<p class="text-xs text-emerald-300 text-center py-6">अभी कोई ऑर्डर नहीं मिला।</p>`;
-      } else {
-        list.innerHTML = subs.map((o) => `
-          <div class="card-bg rounded-2xl p-3 space-y-2">
-            <div class="flex justify-between items-start">
-              <div>
-                <p class="text-xs font-extrabold text-amber-400">#${o.orderId} • ${o.storeName}</p>
-                <p class="text-[11px] text-emerald-300">${(o.items || []).map((i) => `${i.name} (${i.qty})`).join(", ")}</p>
-              </div>
-              <span class="text-[10px] font-bold px-2 py-1 rounded-lg bg-emerald-900 text-emerald-200">${o.status}</span>
-            </div>
-            <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-[#154233] flex-wrap">
-              <span class="text-xs font-bold text-white">₹${o.storeTotal || o.total} (${o.deliveryType === 'SELF' ? '🛵 दुकान खुद भेज रही है' : '⚡ FlashKart राइडर'})</span>
-              <div class="flex items-center gap-1.5">
-                <button type="button" onclick="downloadPastOrderInvoice('${o.id}')" class="gold-grad text-[11px] font-extrabold px-2.5 py-1.5 rounded-lg">📄 Invoice</button>
-                ${o.storePhone ? `<a href="tel:${o.storePhone}" class="bg-emerald-600 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg">📞 कॉल</a>` : ''}
-              </div>
-            </div>
+          <div class="flex items-center gap-2">
+            ${o.storePhone ? `<a href="tel:${o.storePhone}" class="bg-slate-200 hover:bg-slate-300 text-slate-900 text-xs font-bold px-3 py-1.5 rounded-lg">📞 दुकान कॉल</a>` : ""}
+            <button type="button" onclick='downloadDirectInvoice([${JSON.stringify(o).replace(/'/g, "&apos;")}])'
+              class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg">
+              ⬇️ Invoice डाउनलोड
+            </button>
           </div>
-        `).join("");
-      }
-      document.getElementById("orders-modal").classList.remove("hidden");
+        </div>
+      `).join("");
     }
 
-    window.FlashKartDB.subscribe("/", (data) => {
-      if (data) {
-        dbData = data;
+    // Boot
+    window.addEventListener("DOMContentLoaded", () => {
+      window.FlashKartDB.subscribe((data) => {
+        appData = data;
         renderApp();
-      }
+      });
     });
   </script>
 </body>

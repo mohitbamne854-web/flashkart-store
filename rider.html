@@ -3,180 +3,181 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FlashKart Delivery Rider App</title>
+  <title>FlashKart Rider App</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script src="firebase-config.js"></script>
-  <style>
-    body { background-color: #071912; color: #f8fafc; font-family: 'Segoe UI', system-ui, sans-serif; }
-    .gold-gradient { background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 50%, #d97706 100%); }
-    .dark-card { background: #0d281e; border: 1px solid #164232; }
-  </style>
 </head>
-<body class="min-h-screen pb-16">
+<body class="bg-slate-950 text-slate-100 min-h-screen pb-14">
 
   <!-- Rider Login Screen -->
-  <div id="riderLoginScreen" class="min-h-screen flex items-center justify-center p-4">
-    <div class="max-w-md w-full dark-card rounded-2xl p-6 shadow-2xl border border-amber-500/30 text-center">
-      <span class="text-5xl">🛵</span>
-      <h1 class="text-2xl font-extrabold text-amber-400 mt-2">FlashKart राइडर लॉगिन</h1>
-      <p class="text-xs text-emerald-300 mt-1 mb-6">जिस दुकान के लिए डिलीवरी करनी है, उसका 'Rider Code' डालें</p>
-
-      <input type="text" id="riderCodeInput" onkeyup="if(event.key==='Enter') riderLogin()" placeholder="उदा. RIDER101" class="w-full text-center uppercase font-mono text-lg font-extrabold tracking-widest bg-[#071912] border-2 border-emerald-700 focus:border-amber-400 rounded-xl px-4 py-3.5 text-amber-400 outline-none mb-4" />
-
-      <button onclick="riderLogin()" class="w-full gold-gradient text-emerald-950 font-extrabold py-3.5 rounded-xl shadow-lg text-sm">
-        🚀 डिलीवरी डैशबोर्ड शुरू करें
+  <div id="loginView" class="min-h-screen flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 w-full max-w-sm p-6 rounded-3xl shadow-2xl space-y-4">
+      <div class="text-center">
+        <div class="text-3xl mb-1">🛵</div>
+        <h1 class="text-xl font-extrabold text-white">FlashKart Rider Login</h1>
+        <p class="text-xs text-slate-400 mt-1">दुकान द्वारा दिया गया Rider Code दर्ज करें</p>
+      </div>
+      <input id="riderCodeInput" type="text" placeholder="उदाहरण: RIDER101"
+        class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white font-mono uppercase text-center text-base tracking-widest" />
+      <button type="button" onclick="loginRider()"
+        class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold py-3 rounded-xl text-sm">
+        लॉगिन करें →
       </button>
     </div>
   </div>
 
-  <!-- Rider Dashboard -->
-  <div id="riderDashScreen" class="hidden">
-    <header class="sticky top-0 z-30 bg-[#05140e]/95 backdrop-blur border-b border-emerald-900 px-4 py-3">
+  <!-- Rider Active Dashboard -->
+  <div id="dashboardView" class="hidden">
+    <header class="bg-slate-900 border-b border-slate-800 px-4 py-3.5 sticky top-0 z-50">
       <div class="max-w-3xl mx-auto flex items-center justify-between">
         <div>
-          <span class="text-[10px] uppercase font-extrabold bg-amber-400 text-emerald-950 px-2 py-0.5 rounded">⚡ APP RIDER MODE</span>
-          <h1 id="riderStoreTitle" class="text-base font-extrabold text-white mt-0.5">दुकान का नाम</h1>
-          <p id="riderCodeBadge" class="text-xs text-amber-400 font-mono">Code: ---</p>
+          <h1 class="font-extrabold text-base text-emerald-400">🛵 <span id="riderStoreTitle">Store Rider</span></h1>
+          <p class="text-xs text-slate-400">Code: <span id="riderCodeBadge" class="font-mono text-white"></span></p>
         </div>
-        <button onclick="riderLogout()" class="bg-red-950 text-red-300 border border-red-800 px-3 py-2 rounded-xl text-xs font-bold">
+        <button type="button" onclick="logoutRider()" class="bg-slate-800 hover:bg-slate-700 text-xs font-bold px-3 py-1.5 rounded-lg">
           लॉगआउट
         </button>
       </div>
     </header>
 
-    <main class="max-w-3xl mx-auto px-4 mt-4">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-sm font-extrabold text-amber-400">📦 FlashKart राइडर के लिए तैयार ऑर्डर</h2>
-        <span id="packedCounter" class="text-xs bg-emerald-900 text-emerald-200 px-2.5 py-1 rounded-lg font-bold">0 ऑर्डर</span>
-      </div>
-
-      <div id="riderOrdersList" class="space-y-4"></div>
+    <main class="max-w-3xl mx-auto px-4 pt-5 space-y-4">
+      <h2 class="text-sm font-bold text-slate-300 uppercase tracking-wider">डिस्पैच किए गए डिलीवरी ऑर्डर</h2>
+      <div id="riderOrdersContainer" class="space-y-4"></div>
     </main>
   </div>
 
   <script>
-    let dbState = { stores: {}, subOrders: {} };
-    let activeRiderCode = localStorage.getItem("FLASHKART_RIDER_CODE") || null;
+    let appData = { settings: {}, stores: [], products: [], orders: [] };
+    let loggedStoreId = localStorage.getItem("fk_rider_store_id") || "";
 
-    window.addEventListener("DOMContentLoaded", () => {
-      FlashKartDB.subscribe("/", (data) => {
-        if (!data) return;
-        dbState = data;
-        if (activeRiderCode) {
-          renderRiderView();
-        }
-      });
-    });
-
-    function riderLogin() {
-      const code = document.getElementById("riderCodeInput").value.trim().toUpperCase();
-      if (!code) {
-        alert("कृपया Rider Code डालें!");
+    function loginRider() {
+      const code = (document.getElementById("riderCodeInput").value || "").trim().toUpperCase();
+      const matchedStore = appData.stores.find(s => (s.riderCode || "").toUpperCase() === code);
+      if (!matchedStore) {
+        alert("अमान्य Rider Code! कृपया दुकानदार से सही कोड लें।");
         return;
       }
-      const stores = Object.values(dbState.stores || {});
-      const matched = stores.find(s => (s.riderCode || "").toUpperCase() === code);
-      if (!matched) {
-        alert("अमान्य Rider Code! कृपया दुकानदार या Admin से सही कोड लें।");
-        return;
-      }
-      activeRiderCode = code;
-      localStorage.setItem("FLASHKART_RIDER_CODE", code);
+      loggedStoreId = matchedStore.id;
+      localStorage.setItem("fk_rider_store_id", loggedStoreId);
       renderRiderView();
     }
 
-    function riderLogout() {
-      activeRiderCode = null;
-      localStorage.removeItem("FLASHKART_RIDER_CODE");
-      document.getElementById("riderDashScreen").classList.add("hidden");
-      document.getElementById("riderLoginScreen").classList.remove("hidden");
+    function logoutRider() {
+      loggedStoreId = "";
+      localStorage.removeItem("fk_rider_store_id");
+      document.getElementById("dashboardView").classList.add("hidden");
+      document.getElementById("loginView").classList.remove("hidden");
     }
 
     function renderRiderView() {
-      const stores = Object.values(dbState.stores || {});
-      const store = stores.find(s => (s.riderCode || "").toUpperCase() === activeRiderCode);
+      const store = appData.stores.find(s => s.id === loggedStoreId);
       if (!store) {
-        riderLogout();
+        document.getElementById("loginView").classList.remove("hidden");
+        document.getElementById("dashboardView").classList.add("hidden");
         return;
       }
 
-      document.getElementById("riderLoginScreen").classList.add("hidden");
-      document.getElementById("riderDashScreen").classList.remove("hidden");
+      document.getElementById("loginView").classList.add("hidden");
+      document.getElementById("dashboardView").classList.remove("hidden");
       document.getElementById("riderStoreTitle").textContent = store.name;
-      document.getElementById("riderCodeBadge").textContent = `Rider Code: ${activeRiderCode}`;
+      document.getElementById("riderCodeBadge").textContent = store.riderCode;
 
-      // Filter: ONLY this store + PACKED + deliveryMode === 'APP_RIDER' (Exclude SELF_DELIVERY)
-      const packedOrders = Object.values(dbState.subOrders || {}).filter(o =>
-        o.storeId === store.id &&
-        o.status === "PACKED" &&
-        o.deliveryMode === "APP_RIDER"
+      const riderOrders = appData.orders.filter(
+        o => o.storeId === store.id && (o.status === "DISPATCHED" || o.status === "READY" || o.status === "DELIVERED")
       );
 
-      document.getElementById("packedCounter").textContent = `${packedOrders.length} पैक ऑर्डर`;
-      const container = document.getElementById("riderOrdersList");
-
-      if (!packedOrders.length) {
-        container.innerHTML = `<div class="dark-card rounded-2xl p-8 text-center text-emerald-300 text-sm">अभी इस दुकान का कोई FlashKart Rider ऑर्डर बाकी नहीं है।</div>`;
+      const container = document.getElementById("riderOrdersContainer");
+      if (!riderOrders.length) {
+        container.innerHTML = `<div class="bg-slate-900 border border-slate-800 p-8 rounded-2xl text-center text-slate-400 text-sm">अभी इस दुकान का कोई डिस्पैच ऑर्डर नहीं है।</div>`;
         return;
       }
 
-      container.innerHTML = packedOrders.map(o => `
-        <div class="dark-card rounded-2xl p-4 border-2 border-amber-400/40 shadow-xl space-y-3">
-          <div class="flex justify-between items-center border-b border-emerald-800 pb-2">
-            <span class="text-xs font-extrabold bg-amber-400 text-emerald-950 px-2.5 py-1 rounded-lg">ऑर्डर #${o.id}</span>
-            <div class="text-right">
-              <span class="text-base font-extrabold text-amber-400">बिल: ₹${o.storeAmount}</span>
-              <span class="block text-[11px] font-bold ${o.paymentMode === 'COD' ? 'text-red-400' : 'text-emerald-400'}">${o.paymentMode === 'COD' ? '💵 ग्राहक से नकद लें (COD)' : '✅ ऑनलाइन पेमेंट (UPI)'}</span>
-            </div>
-          </div>
+      container.innerHTML = riderOrders.map(o => {
+        const mapsUrl = (o.customerLat && o.customerLng)
+          ? `https://www.google.com/maps/dir/?api=1&destination=${o.customerLat},${o.customerLng}`
+          : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.customerAddress)}`;
 
-          <!-- Pickup & Drop -->
-          <div class="space-y-2 text-xs">
-            <div class="bg-[#071912] p-2.5 rounded-xl border border-emerald-800">
-              <div class="text-amber-300 font-bold">🏪 Pickup (दुकान का पता):</div>
-              <div class="text-white font-semibold">${store.name}</div>
-              <div class="text-emerald-300">${store.address || 'दुकान पता उपलब्ध नहीं'}</div>
+        return `
+          <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+              <span class="font-extrabold text-white text-sm">Order #${o.id}</span>
+              <span class="text-xs font-bold px-2.5 py-1 rounded-full ${o.status === 'DELIVERED' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">
+                ${o.status}
+              </span>
             </div>
 
-            <div class="bg-[#071912] p-2.5 rounded-xl border border-amber-500/40">
-              <div class="text-amber-300 font-bold">🏠 Drop (ग्राहक का पता):</div>
-              <div class="text-white font-semibold">${o.customerName} (${o.customerPhone})</div>
-              <div class="text-emerald-200">${o.customerAddress}</div>
+            <div class="text-xs text-slate-300 space-y-1">
+              <div><b>ग्राहक:</b> ${o.customerName}</div>
+              <div><b>पता:</b> ${o.customerAddress}</div>
+              <div><b>भुगतान:</b> ₹${o.grandTotal} (${o.paymentMethod})</div>
             </div>
-          </div>
 
-          <!-- Items -->
-          <div class="text-xs text-emerald-200 bg-emerald-950/60 p-2.5 rounded-xl">
-            <span class="font-bold text-amber-300">सामान:</span> ${o.items.map(i => `${i.name} (${i.qty})`).join(", ")}
-          </div>
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <a href="${mapsUrl}" target="_blank" rel="noopener"
+                class="bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs py-2.5 px-3 rounded-xl text-center">
+                🗺️ Google Map रास्ता
+              </a>
+              <a href="tel:${o.customerPhone}"
+                class="bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs py-2.5 px-3 rounded-xl text-center">
+                📞 ग्राहक को कॉल करें
+              </a>
+            </div>
 
-          <!-- Call & Google Maps Buttons -->
-          <div class="grid grid-cols-2 gap-2">
-            <a href="tel:${o.customerPhone}" class="bg-emerald-800 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-xs text-center">
-              📞 ग्राहक को कॉल करें
-            </a>
-            <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.customerAddress)}" target="_blank" class="bg-blue-900 hover:bg-blue-800 text-white font-bold py-2.5 rounded-xl text-xs text-center">
-              🗺️ Google Map नेविगेशन
-            </a>
+            ${o.status !== "DELIVERED" ? `
+              <button type="button" onclick="completeDeliveryAndSendWhatsApp('${o.id}')"
+                class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm py-3 rounded-xl shadow-lg">
+                ✅ डिलीवर पूरा करें व WhatsApp SMS भेजें
+              </button>
+            ` : `
+              <button type="button" onclick="openCorporateWhatsApp('${o.id}')"
+                class="w-full bg-slate-800 hover:bg-slate-700 text-emerald-400 font-bold text-xs py-2.5 rounded-xl">
+                📲 WhatsApp डिलीवरी रसीद दोबारा भेजें
+              </button>
+            `}
           </div>
-
-          <button onclick="markDelivered('${o.id}')" class="w-full gold-gradient text-emerald-950 font-extrabold py-3.5 rounded-xl text-sm shadow-lg">
-            ✅ डिलीवर हो गया (Order Delivered)
-          </button>
-        </div>
-      `).join("");
+        `;
+      }).join("");
     }
 
-    async function markDelivered(subId) {
-      if (confirm("क्या आपने ग्राहक को सामान डिलीवर कर दिया है?")) {
-        await FlashKartDB.update(`subOrders/${subId}`, {
-          status: "DELIVERED",
-          deliveredAt: new Date().toLocaleString("hi-IN")
-        });
-      }
+    function openCorporateWhatsApp(orderId) {
+      const o = appData.orders.find(x => x.id === orderId);
+      if (!o) return;
+      const store = appData.stores.find(s => s.id === o.storeId);
+      const storeName = store ? store.name : (o.storeName || "Partner Store");
+      const appName = appData.settings.appName || "FlashKart";
+
+      let cleanPhone = String(o.customerPhone || "").replace(/\D/g, "");
+      if (cleanPhone.length === 10) cleanPhone = "91" + cleanPhone;
+
+      const corporateMessage =
+`नमस्ते ${o.customerName} जी,
+
+आपका *${appName}* ऑर्डर *#${o.id}* (*${storeName}*) सफलतापूर्वक डिलीवर कर दिया गया है।
+
+*ऑर्डर विवरण:*
+• स्टोर: ${storeName}
+• कुल राशि: ₹${o.grandTotal} (${o.paymentMethod})
+• स्थिति: DELIVERED ✅
+
+*${appName} Express* के साथ खरीदारी करने के लिए धन्यवाद! आपका दिन शुभ हो।`;
+
+      const waUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(corporateMessage)}`;
+      window.open(waUrl, "_blank");
     }
+
+    async function completeDeliveryAndSendWhatsApp(orderId) {
+      await window.FlashKartDB.updateOrder(orderId, { status: "DELIVERED" });
+      openCorporateWhatsApp(orderId);
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      window.FlashKartDB.subscribe((data) => {
+        appData = data;
+        if (loggedStoreId) renderRiderView();
+      });
+    });
   </script>
 </body>
 </html>
